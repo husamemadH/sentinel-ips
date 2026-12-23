@@ -218,6 +218,12 @@ class Engine:
             reason=reason,
             decision_id=decision.get("decision_id") if decision else None,
         )
+        if action["decision_id"] and status in ("APPLIED", "UNKNOWN", "FAILED"):
+            for i, finding in enumerate(self.findings):
+                if finding.get("decision_id") == action["decision_id"] and finding[
+                    "status"
+                ] in ("PENDING", "UNKNOWN"):
+                    self.findings[i] = dict(finding, status=status)
         self.actions.append(action)
         self.effects.append(("transition", dict(decision=decision, action=action)))
 

@@ -306,6 +306,11 @@ class Store:
         self.db.execute(
             "UPDATE decisions SET result=? WHERE id=?", (result, d["decision_id"])
         )
+        if a is not d and result in ("APPLIED", "UNKNOWN", "FAILED"):
+            self.db.execute(
+                "UPDATE findings SET status=? WHERE decision_id=? AND status IN ('PENDING','UNKNOWN')",
+                (result, d["decision_id"]),
+            )
         if d["op"] in ("deny", "remove"):
             self.db.execute(
                 "UPDATE blacklist SET sync_status=? WHERE ip=?", (result, d["src"])
@@ -444,7 +449,11 @@ class Reader:
     @contextmanager
     def connection(self):
         with closing(
-            sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro", uri=True)
+            sqlite3.connect(
+                self.path.resolve().as_uri() + "?mode=ro",
+                uri=True,
+                check_same_thread=False,
+            )
         ) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")

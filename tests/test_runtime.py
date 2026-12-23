@@ -86,6 +86,7 @@ def test_timeout_and_reconciliation(tmp_path):
             app.submit(dict(o, src="10.77.0.2", dst="10.77.0.1"))
         wait(lambda: any(a["status"] == "UNKNOWN" for a in app.snapshot["actions"]))
         wait(lambda: any(a["status"] == "APPLIED" for a in app.snapshot["actions"]))
+        assert app.snapshot["findings"][0]["status"] == "APPLIED"
         assert helper.calls == ["block"]
         assert app.snapshot["drops"] == 0 and app.snapshot["verified"]
         assert app.snapshot["sources"][0]["end"] is not None

@@ -52,6 +52,7 @@ CREATE TABLE commands(
  request_id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs ON DELETE CASCADE,
  request_hash TEXT NOT NULL, response_json TEXT NOT NULL, status INTEGER NOT NULL
 );
+CREATE INDEX f_decision ON findings(decision_id);
 CREATE INDEX f_time ON findings(run_id,id);
 CREATE INDEX f_src ON findings(run_id,src,id);
 CREATE INDEX f_rule ON findings(run_id,rule,id);
