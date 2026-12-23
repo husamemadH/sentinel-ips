@@ -159,3 +159,72 @@ def test_observe_guard(tmp_path):
             == "WOULD_BLOCK"
         )
         assert not c.get(API + "blocks").json()["items"]
+
+
+def test_private_data_is_absent_throughout_the_pipeline(tmp_path, caplog, capsys):
+    marker = "invented-fixture"
+    with client(tmp_path) as c:
+        with c.websocket_connect(
+            "ws://127.0.0.1:8765" + API + "events", headers={"origin": ORIGIN}
+        ) as ws:
+            ws.receive_json()
+            started = c.post(API + "demo/start", json={"scenario": "payload"})
+            frame = ws.receive_json()
+            assert frame["data"]["findings"][0]["evidence"]["labels"] == [
+                "SENSITIVE_FIELD"
+            ]
+            assert marker not in repr(frame)
+            assert marker not in started.text
+        finding = started.json()["recent_findings"][0]
+        for view in (
+            "snapshot",
+            "sources/192.0.2.10",
+            "findings",
+            "audit",
+            f"findings/{finding['id']}",
+            "reports/events.csv",
+        ):
+            response = c.get(API + view)
+            assert response.is_success and marker not in response.text
+        assert marker.encode() not in b"".join(
+            p.read_bytes() for p in tmp_path.glob("api.db*")
+        )
+    assert marker not in caplog.text and marker not in repr(capsys.readouterr())
+
+
+def test_demo_command_schema_and_request_size(tmp_path):
+    with client(tmp_path) as c:
+        for body in (
+            dict(scenario="normal", speed=True),
+            dict(scenario="normal", ms=10),
+        ):
+            renew(c)
+            assert c.post(API + "demo/start", json=body).status_code == 422
+        assert (
+            c.post(API + "demo/start", json={"scenario": "a" * 17000}).status_code
+            == 413
+        )
+        response = c.get(API + "snapshot")
+        assert response.headers["cache-control"] == "no-store"
+        assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
+        assert not response.json()["playing"]
+
+
+def test_controlled_profile_isolation(tmp_path):
+    with client(tmp_path) as c:
+        for reason in ("", "  ", "line\nbreak", "x" * 121):
+            renew(c)
+            assert (
+                c.post(
+                    API + "blacklist", json={"ip": "192.0.2.10", "reason": reason}
+                ).status_code
+                == 422
+            )
+        assert c.get(API + "blacklist").json()["items"] == []
+        assert c.post(
+            API + "blacklist", json={"ip": "192.0.2.10", "reason": "example"}
+        ).is_success
+        c.headers["x-run-id"] = str(uuid.uuid4())
+        renew(c)
+        assert c.post(API + "demo/reset", json={"confirm": True}).status_code == 409
+        assert len(c.get(API + "blacklist").json()["items"]) == 1

@@ -1,0 +1,41 @@
+{
+  "captured_utc": "2026-12-23T06:59:53.849759+00:00",
+  "config_hash": "b5692d749719442f5c0af0afa2bbbd65cbadaebcf1a63d8807c6b33357c73ab0",
+  "revision": "121b46f9c2a64870491ad6591122b84a24d6b9a1",
+  "nft": "nftables v1.1.7 (Commodore Bullmoose #8)",
+  "boundary": "disposable user and network namespaces, no external route",
+  "helper": {
+    "kernel_drops": 2,
+    "delivery_before": true,
+    "delivery_after": true,
+    "ttl_expired": true,
+    "explicit_release": true,
+    "cleanup": true,
+    "unrelated_table_preserved": true,
+    "exclusions": 5,
+    "round_trip_ms": [
+      48.41,
+      70.198,
+      58.086,
+      69.424,
+      69.094,
+      36.26
+    ]
+  },
+  "application": {
+    "passive_capture": true,
+    "browser_actions": true,
+    "synthetic_override_verified": true,
+    "kernel_drops": 3,
+    "commit_to_readback_ms": [
+      89.93,
+      99.541,
+      82.515,
+      54.141,
+      71.709,
+      106.229
+    ],
+    "median_ms": 86.222,
+    "p95_ms": 106.229
+  }
+}

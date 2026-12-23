@@ -1,32 +1,42 @@
-# Implementation progress
+# Sentinel 1.0 acceptance ledger
 
-First working offline demo. The full specification is the target for subsequent iterations.
+The [original implementation contract](docs/spec/SENTINEL.md) and its [initial checklist](docs/spec/milestones.json) are preserved as design inputs. This ledger tracks the working project. Commands assume the repository root. The original offline demo was expanded to all four profiles.
 
-| Milestone | Status | Evidence and next check |
+| ID | Implementation | Verification and outcome |
 |---|---|---|
-| M01 | Partial | Locked uv and npm dependencies, Make targets and rule validation. Complete whole-file config validation and profile separation next. |
-| M02 | Demo implemented | tests/test_engine.py covers nine scenarios, boundary timing, cursor deduplication, redaction, exemptions, scoring and expiry. Extend coverage for incomplete service polls and resource caps. |
-| M03 | Partial | SQLite findings and persistent demo blacklist. Still need migrations, bounded event queues, retention and durable action reconciliation. |
-| M04 | Partial | Local session, CSRF and origin checks, demo commands, full snapshots and CSV. tests/test_web.py covers authentication, duplicate commands and protected addresses. Add versioned API DTOs, logout and the remaining resource routes. |
-| M05 | Demo implemented | tests/browser.py exercises login, critical finding, evidence, CSV, reload, expiry, mobile width and reset. Add keyboard and reconnection fault tests. |
-| M06 | Partial | Incidents, traffic, block management and service views. Pending detailed settings, reports, risk list, audit and full filter controls. |
-| M07 | Partial | Synthetic payload classification only. Next add offline PCAP normalization and parity tests. |
-| M08 | Pending | SSH fixture parser only. Live adapters and Linux permission checks have not been implemented. |
-| M09 | Pending | No privileged helper or live firewall operations. |
-| M10 | Partial | Local walkthrough and screenshot. Full evaluation and isolated lab verification remain outstanding. |
+| M01 | [CLI](src/sentinel/__main__.py), [configuration](src/sentinel/config.py), lockfiles and [Makefile](Makefile) | `make setup`, `make check` and `make smoke` install the locked packages, validate strict configuration and start an unprivileged server. |
+| M02 | [Engine](src/sentinel/engine.py) and [fixtures](src/sentinel/fixtures.py) | `.venv/bin/pytest -q tests/test_engine.py tests/test_decisions.py tests/test_limits.py` passes all nine oracles, expiry at 607,000 ms, boundary, interleaving, decay, repeat and capacity tests. |
+| M03 | [Coordinator](src/sentinel/coordinator.py), [storage](src/sentinel/storage.py) and [schema](src/sentinel/schema.sql) | `.venv/bin/pytest -q tests/test_storage.py tests/test_runtime.py tests/test_recovery.py` passes migration, rollback, lock contention, retention, recovery, unavailable helper and queue tests. |
+| M04 | [HTTP and WebSocket](src/sentinel/web.py), [DTOs](src/sentinel/models.py) and [generated types](frontend/src/generated.d.ts) | `make check` verifies the generated contract, authenticated walkthrough, CSRF and origin checks, revocation, idempotency, run isolation and stream gap handling. |
+| M05 | [Overview](frontend/src/Overview.tsx), [traffic chart](frontend/src/TrafficChart.tsx) and [source investigation](frontend/src/Investigation.tsx) | `make e2e` opens the real dashboard, checks 30 + 35 + 25 = 90, confirms one simulated drop and verifies expiry after a page reload. |
+| M06 | [Policy views](frontend/src/Policy.tsx), [reports](frontend/src/Investigation.tsx), [client transport](frontend/src/transport.ts) and [browser test](tests/browser.py) | `make e2e` covers controls, dialogs, settings revisions, filtered exports, listener resolution, streaming recovery and a 390 px viewport. |
+| M07 | [PCAP parser and redaction](src/sentinel/observations.py), [example writer](scripts/sample.py) | `make check e2e smoke` verifies ordered replay parity, malformed and backward-time input, opt-in labels and an invented marker absent from output, storage, logs, DOM and CSV. |
+| M08 | [Collectors](src/sentinel/sensors.py), [IPC](src/sentinel/ipc.py) and [CLI smoke test](scripts/smoke.py) | The opt-in command below received 47 packets over a five-second passive sample with zero application losses. Capture and journal were available. TCP listener process attribution was limited. Observe reported its firewall disabled. |
+| M09 | [Firewall helper](src/sentinel/firewall.py), [lab](src/sentinel/lab.py) and [deployment examples](deploy/README.md) | `make units` verified the six example units. The account configuration passed a dry run. `make lab-check` exercised readback, expiry, release, exclusions and ownership checks in disposable namespaces. |
+| M10 | [Demo guide](docs/demo.md), [operator guide](docs/operations.md), [presentation](docs/presentation.pdf), [evaluation](docs/evaluation.md) | `make offline-check` passed two full rehearsals and both offline CLI smoke tests with loopback only. `make lab-check evaluate presentation` records the separate kernel evidence, three timed browser trials, replay throughput and 400 synthetic episodes. |
 
-Local verification on Linux with Python 3.12 and Node 26
+## Reproducible checks
 
-- `make check` builds TypeScript and Vite, checks Ruff and runs 17 passing Python tests.
-- `make e2e` passes in Chromium using temporary SQLite state. The browser test caught an ordering bug in the expired status display. The API test caught an address conversion bug during blacklist validation. Both were fixed and retested.
-- Build warnings concern bundle size and third-party client directives. The test client warns about a deprecated HTTP dependency.
+The release passed 73 Python tests, two client transport tests, Ruff lint and formatting, mypy, TypeScript, the production build and OpenAPI drift checks. The [timed report](docs/results.json) and [lab evidence](docs/lab-results.json) both identify the tested runtime revision. Later changes to presentation material and additional test assertions are independent of those measurements.
 
-## Integration pass
+```sh
+make setup
+make check e2e smoke units
+make offline-check
+make lab-check evaluate presentation
+```
 
-Rechecked the original 17-test suite and Chromium walkthrough. A preliminary isolated lab connected two disposable namespaces, delivered a benign application message, confirmed two kernel drops and restored delivery. The following tasks move this proof into the complete release.
+The [GitHub job](.github/workflows/verify.yml) runs only the first two commands. It never captures traffic or changes filtering. The third command uses a loopback-only namespace. The fourth requires a machine that supports the disposable lab. This order regenerates the measured reports before the slides.
 
-- [ ] Validate full profiles, observation formats, replay and window lifecycle.
-- [ ] Add durable storage, serialized coordination and recovery.
-- [ ] Integrate passive sensors and the isolated firewall helper.
-- [ ] Finish authenticated endpoints, generated contracts and dashboard workflows.
-- [ ] Run edge tests, fresh-copy rehearsal, evaluation and release checks.
+To repeat the opt-in passive and isolated CLI smoke checks on an authorized Linux machine, prepare a private configuration as described in [Operations](docs/operations.md#observe-this-linux-host). Stop other Sentinel instances.
+
+```sh
+PYTHONPATH=src:scripts .venv/bin/python scripts/smoke.py --observe-config "$HOME/.config/sentinel-course/observe.yaml" --include-lab
+```
+
+## Verification boundaries
+
+- The smoke run used existing capture and journal permissions. The enabled journal reader and parser tests do not establish that every SSH configuration emits matching English records. SSH events in the demonstrations are fabricated.
+- The integrated [kernel test](docs/lab-results.json) used three actual drops of benign messages in isolated networks. Its automatic override was triggered by normalized synthetic observations supplied directly to the coordinator. A separate helper-only run checked two additional drops, TTL and cleanup. No attack traffic was sent.
+- The [optional system services](deploy/README.md) were syntax-checked and their account declarations exercised in a temporary dry run. They were not installed on the host. The verified prevention path is the user-launched disposable lab.
+- The [architecture notes](docs/architecture.md) describe the implementation choices, scope and limitations. The current release has no external reputation service, IPv6 traffic filtering, stream reassembly or production throughput claim.

@@ -1,14 +1,16 @@
 # Sentinel IPS
 
-An offline classroom demonstration of intrusion detection, indicator scoring and simulated prevention. The Python engine evaluates synthetic observations. A React dashboard shows the evidence, running score, simulated blocks and their expiry.
+[![Offline verification](https://github.com/husamemadH/sentinel-ips/actions/workflows/verify.yml/badge.svg)](https://github.com/husamemadH/sentinel-ips/actions/workflows/verify.yml)
 
-**Current release · simulation only.** No packet capture, attack generation, SSH login attempts or firewall changes. It does not protect a live host.
+A Python network intrusion prevention project for a single Linux host. Follow a packet or SSH failure from detection to its score, policy decision, and eventual release in a local React dashboard.
 
-![Sentinel dashboard showing the correlated scenario at 90 points](docs/dashboard.png)
+**Start with the offline demo.** Nine repeatable scenarios run on a virtual clock. Passive observation uses the machine's existing permissions. Real packet filtering is available only in a separate, isolated Linux network namespace.
 
-## Run locally
+![The correlated scenario with 90 risk points, three findings, one simulated block and one simulated drop](docs/dashboard.png)
 
-Use Linux with Make, uv, Node.js 24 or newer and npm. The initial setup needs network access. uv manages Python 3.12.
+## Run the project
+
+Use an unprivileged Linux account with Git, GNU Make, [uv](https://docs.astral.sh/uv/), Node.js 24 or 26, npm, and the system libraries for Chromium. Setup downloads the locked dependencies and uses Python 3.12. If `chromium` is unavailable on PATH, setup installs Playwright's Chromium.
 
 ```sh
 git clone https://github.com/husamemadH/sentinel-ips.git
@@ -17,34 +19,68 @@ make setup
 make demo
 ```
 
-Open [the local dashboard](http://127.0.0.1:8765) and paste the one-time code printed by the terminal within five minutes. Use the exact address shown. Sessions expire after two hours. Restart the server for another code. Stop it with Ctrl+C.
+Open [127.0.0.1:8765](http://127.0.0.1:8765) and enter the terminal's one-use code within five minutes. Keep the terminal private when projecting. The session lasts two hours. Ctrl+C stops the server. After setup, the presentation runs offline.
 
-## Try the eight-second walkthrough
+### The eight-second demo
 
-1. Choose **Correlated threats** at 1× and click **Run scenario**.
-2. A port scan adds 30 points, five failed SSH records add 35 and a synthetic sensitive field adds 25. The resulting 90 exceeds the configured threshold of 75.
-3. Open **Sensitive data** in the events table. The finding retains the label and port. The sample value is discarded.
-4. At eight seconds expect 17 packets, three findings, one simulated block and one simulated drop. Click **Jump to expiry** to advance the virtual clock to 607 seconds.
-5. Download **CSV** before using **Reset**. Reset clears demo history and the demo blacklist. Run the other scenarios individually after a reset to avoid carrying over points and cooldowns.
+1. Select **Correlated threats** at 1× and click **Run scenario**.
+2. Watch the source gain 30 points for distinct destination ports, 35 for five failed SSH records and 25 for a sensitive field. Its score of 90 crosses the 75-point threshold.
+3. Open **Sensitive data**. The evidence shows a field label and port. Open the source to see the signed contributions.
+4. At eight seconds, check for **17 packets, 3 findings, 1 simulated block and 1 simulated drop**. Use **Jump to expiry** to advance to 607 seconds.
+5. Download **CSV** before **Reset**. Reset clears demo history, scoring, blacklist and policy edits. Run the other scenarios after independent resets.
 
-The SYN and ICMP scenarios demonstrate immediate flood overrides. The service scenario shows a local listener warning, with no source score. The blacklist UI accepts individual demo addresses in 192.0.2.0/24 excluding the protected host, management address, network and broadcast. Scores and thresholds are illustrative course settings.
+Use the [six-slide presentation](docs/presentation.pdf) with the [three-minute guide](docs/demo.md). The guide also covers a separate demonstration of kernel filtering.
 
-## Implementation
+## Choose a mode
 
-- [Engine](src/sentinel/engine.py) evaluates rolling windows, distinct ports, SSH log records, sensitive-field labels, service bindings, blacklist membership, repeat bonuses, cooldowns and decay.
-- [Fixtures](src/sentinel/fixtures.py) produce deterministic observations on a virtual clock.
-- [Local server](src/sentinel/__main__.py) runs FastAPI with one in-process coordinator, SQLite, same-origin authentication, CSV export and WebSocket snapshots.
-- [Dashboard](frontend/src/main.tsx) uses TypeScript, React, Tailwind and Recharts. Assets are bundled locally.
+Run one mode at a time. All four use the same Python policy engine and separate SQLite databases.
 
-Findings and demo blacklist entries live in `~/.local/state/sentinel-course/demo.sqlite3`. A restart starts a fresh scoring run and retains the blacklist. Export covers the current run. To remove the application and all data, stop it, remove the checkout and delete that dedicated state directory.
+| Command | Input | Prevention |
+|---|---|---|
+| `make demo` | Synthetic fixtures | Simulates blocks and expiry |
+| `make replay FILE=sample.pcap DEST=192.0.2.1` | Read-only local classic PCAP | Simulates decisions, with payload labels opt-in |
+| `make observe` | Passive inbound capture, SSH journal, TCP listeners | Records recommendations, leaves filtering unchanged |
+| `make lab` | Disposable network and a benign test peer | Applies and verifies nftables rules inside the lab |
 
-## Verify
+[Operator instructions](docs/operations.md) cover the sample PCAP, private observe configuration, lab dependencies, overrides, recovery, deletion and uninstall. The [optional systemd deployment](deploy/README.md) documents separate service identities and rollback.
+
+## What Sentinel detects
+
+| Function | Default behavior |
+|---|---|
+| SYN flood | 100 SYN packets with ACK clear in one second, +60 and immediate block request |
+| ICMP flood | 50 echo requests in one second, +50 and immediate block request |
+| Port scanning | 15 distinct TCP destination ports in ten seconds, +30 |
+| Repeated SSH failures | Five distinct failed password journal entries in one minute, +35 |
+| IP blacklist | Persistent individual-address membership with a 100-point override |
+| Sensitive listening ports | Local warning for unapproved non-loopback TCP bindings on 21, 23, 445, 3389 or 6379 |
+| Sensitive plaintext | +25 for a recognized field, authorization header or private-key opening marker. Only labels and metadata are retained |
+| IOC scoring | Per-source 0–100 ledger, cooldowns, repeat bonus, decay and explainable threshold decisions |
+
+A score is a policy judgment. Shared addresses, spoofed sources and legitimate bursts can cause false positives. Listener warnings indicate a local binding. External reachability is unknown. Capture handles incoming, unfragmented IPv4 on one interface. The project does not decrypt traffic, reconstruct streams, attempt logins, generate attacks, probe networks or protect upstream capacity. A lab ban affects all inbound IPv4 from that source to the configured destinations. This is a course prototype.
+
+## Verify and evaluate
 
 ```sh
-make check
-make e2e
+make check e2e smoke       # build, lint, type checks, API contract, tests and browser walkthrough
+make offline-check         # two rehearsals with only loopback available
+make units                 # syntax check for the example systemd units
+make lab-check             # opt-in, disposable Linux kernel test
+make evaluate              # three timed runs and the synthetic classification report
+make presentation          # regenerate the slides from the results and screenshots
 ```
 
-The browser test requires a free port 8765 and Chromium on PATH or a local Playwright Chromium installation (`.venv/bin/playwright install chromium`). It uses temporary state and refreshes the dashboard screenshot.
+The default CI job runs the first and third commands. The offline rehearsal needs unprivileged user and network namespaces. The kernel test additionally needs nftables, iproute2, util-linux, libpcap and veth support. Keep port 8765 free during checks. The last three commands regenerate tracked evidence and slides.
 
-See [progress](PROGRESS.md) for implementation gaps and the [full target specification](docs/spec/SENTINEL.md) for the roadmap.
+- [Architecture, rules and data flow](docs/architecture.md)
+- [Measured evaluation](docs/evaluation.md) and [raw results](docs/results.json)
+- [Isolated kernel evidence](docs/lab-results.json)
+- [Acceptance ledger](PROGRESS.md) and [original implementation specification](docs/spec/SENTINEL.md)
+
+The presentation host used Linux 7.2.4-arch1-2, Python 3.12.13, SQLite 3.53.1, Node.js 26.8.1, npm 12.0.2, uv 0.12.10 and nftables 1.1.7. The GitHub workflow uses Node.js 24 on Ubuntu 24.04.
+
+## Troubleshooting and removal
+
+A missing or expired login code requires a restart. If the dashboard cannot start, check that port 8765 is free and the state directory is private. When an address changes, update the observe configuration before restarting. A degraded sensor means coverage is incomplete.
+
+For a local-only install, stop the launcher, save any reports you need and remove the checkout, `~/.config/sentinel-course` and `~/.local/state/sentinel-course`. Delete exported CSVs and captures separately. Review [the full removal checklist](docs/operations.md#remove-a-local-installation) for custom paths and optional services.

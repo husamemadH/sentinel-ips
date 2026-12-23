@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Sentinel IPS · From observation to prevention</title>
+<style>
+  @font-face{font-family:Geist;src:url("../frontend/node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2");font-weight:100 900}
+  @font-face{font-family:Plex;src:url("../frontend/node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2")}
+  @page{size:1280px 720px;margin:0}
+  *{box-sizing:border-box}
+  body{margin:0;color:#e9f3fa;background:#0b1521;font:22px/1.42 Geist,sans-serif;letter-spacing:-.02em}
+  section{width:1280px;height:720px;padding:43px 62px 44px;break-after:page;position:relative;overflow:hidden}
+  section:last-child{break-after:auto}
+  header,footer,.split,.row,.brand{display:flex;align-items:center;justify-content:space-between}
+  header{height:37px;margin-bottom:36px;font-size:20px}
+  .brand{gap:11px;font-weight:690;letter-spacing:-.035em}
+  .brand::before{content:"";width:23px;height:26px;background:#52e4c2;clip-path:polygon(50% 0%,100% 16%,92% 71%,50% 100%,8% 71%,0% 16%)}
+  footer{position:absolute;bottom:33px;left:62px;right:62px;border-top:1px solid #294154;padding-top:16px;font-size:15px;color:#9cb4ca}
+  code,.kicker,th,td{font-family:Plex,monospace;font-weight:500}
+  .kicker{color:#66e6ca;letter-spacing:.075em;text-transform:uppercase;font-size:15px}
+  h1,h2,h3,p{margin:0}
+  h1,h2,h3{line-height:1.08;letter-spacing:-.046em;font-weight:620}
+  h1{font-size:66px;margin:16px 0 22px}
+  h2{font-size:48px;margin:0 0 18px}
+  h3{font-size:26px;margin-bottom:8px}
+  p{color:#b3c6d8}
+  b{font-weight:600;color:#e9f3fa}
+  em{color:#61e6c8;font-style:normal}
+  .muted{color:#9cb4ca}
+  .rose{color:#ff8797}
+  .split{gap:44px;min-height:458px}
+  .split>div{flex:1}
+  img{width:670px;border:1px solid #34495e;border-radius:12px}
+  .start .split{min-height:460px}
+  .start p{max-width:380px}
+  .start .command{font-size:19px;display:inline-block;margin-top:32px;padding:13px 20px;border:1px solid #295850;background:#0e292b;color:#83f0d7;border-radius:9px}
+  .story{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:32px}
+  .stage{border-top:3px solid #44ceb2;padding:20px 16px 10px 0}
+  .stage p,.note p{font-size:20px}
+  .stage .kicker{display:block;margin-bottom:14px}
+  .note{background:#122536;border-left:4px solid #5b93af;padding:14px 26px;margin-top:15px;border-radius:0 10px 10px 0}
+  .note h3{font-size:23px}
+  .row{gap:30px;margin:24px 0 12px}
+  .row>div{flex:1}
+  .steps{display:grid;grid-template-columns:148px 1fr 100px 130px;align-items:center;gap:8px 25px;margin:22px 0 12px}
+  .steps .kicker{text-align:left;color:#83a4bc}
+  .steps i{display:block;width:100%;height:11px;background:#22394a;border-radius:6px;margin-top:8px}
+  .steps i::before{content:"";display:block;background:#57dbbf;width:var(--pct);height:100%;border-radius:6px}
+  .steps .critical::before{background:#ff8797}
+  .steps code{font-size:21px}
+  .steps strong{font-size:32px;font-variant-numeric:tabular-nums}
+  .lab img{width:636px}
+  .lab .split{align-items:center;min-height:420px}
+  .lab .split p{font-size:20px;margin:8px 0 16px}
+  .lab h3{font-size:27px}
+  table{border-spacing:0;width:100%;margin-top:22px;border-bottom:1px solid #294154}
+  th,td{border-top:1px solid #294154;text-align:right;white-space:nowrap;padding:11px 16px;font-size:20px;line-height:1.2}
+  thead th{color:#9eb7ca;font-size:16px;background:#152637}
+  th:first-child{padding-left:16px;text-align:left}
+  tbody th{color:#68e5c8}
+  .quality .note{margin-top:23px}
+  .quality p,.speed p{font-size:20px}
+  .speed strong{font-size:46px;line-height:1.1;letter-spacing:-.04em;display:block;margin-bottom:5px}
+  .speed .row{margin-top:27px}
+  .speed table{margin-top:27px}
+  .speed .note{margin-top:21px}
+  a{color:inherit;text-decoration:none}
+</style>
+<body>
+<section class="start">
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">01 / 06 &nbsp; Course demonstration</span></header>
+  <div class="split">
+    <div>
+      <div class="kicker">Network defense</div>
+      <h1>When should<br>we <em>block</em><br>an IP?</h1>
+      <p>Follow three observations through a Python policy engine, then verify the result in an isolated Linux lab.</p>
+      <code class="command">make demo</code>
+    </div>
+    <img src="../docs/dashboard.png" alt="Sentinel's correlated scenario at 90 points, with one simulated block">
+  </div>
+  <footer><span>Python 3.12 &nbsp; / &nbsp; FastAPI &nbsp; / &nbsp; React &nbsp; / &nbsp; SQLite</span><a href="https://github.com/husamemadH/sentinel-ips">github.com/husamemadH/sentinel-ips</a></footer>
+</section>
+<section>
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">02 / 06 &nbsp; Architecture</span></header>
+  <h2>How a signal reaches the dashboard</h2>
+  <p>Demo fixtures, local PCAP replay and passive sensors share one decision engine.</p>
+  <div class="story">
+    <div class="stage"><span class="kicker">01 &nbsp; Input</span><h3>Observe</h3><p>Read IPv4 metadata, SSH journal failures and local TCP listeners. Keep only labels for sensitive fields.</p></div>
+    <div class="stage"><span class="kicker">02 &nbsp; Rules</span><h3>Correlate</h3><p>Count SYNs, echo requests, distinct ports and login failures in time windows. Score indicators per source.</p></div>
+    <div class="stage"><span class="kicker">03 &nbsp; Policy</span><h3>Decide</h3><p>Check protected IPs and the blacklist. Apply flood overrides or a score threshold. Commit the decision to SQLite.</p></div>
+    <div class="stage"><span class="kicker">04 &nbsp; Result</span><h3>Verify</h3><p>Simulate, recommend or request a lab block. Read back kernel state before reporting an applied change.</p></div>
+  </div>
+  <div class="note"><h3>Host warnings stay separate</h3><p>A non-loopback listener on a review port can trigger a warning. The binding alone cannot prove external reachability or identify a remote source.</p></div>
+  <footer><span>One coordinator orders observations and commands</span><span>Local dashboard &nbsp; / &nbsp; Authenticated WebSocket</span></footer>
+</section>
+<section>
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">03 / 06 &nbsp; Offline simulation</span></header>
+  <h2>Three signals cross the 75-point threshold</h2>
+  <p>Play <b>Correlated threats</b> at 1×. Follow the source <code>192.0.2.10</code> on the virtual clock.</p>
+  <div class="steps">
+    <span class="kicker">Time</span><span class="kicker">Observation</span><span class="kicker">Change</span><span class="kicker">Score</span>
+    <code>1.4 s</code><div>15 distinct TCP destination ports<i style="--pct:30%"></i></div><code>+30</code><strong>30</strong>
+    <code>6.0 s</code><div>Fifth unique SSH failure record<i style="--pct:65%"></i></div><code>+35</code><strong>65</strong>
+    <code>7.0 s</code><div>Sensitive field label on TCP 8080<i class="critical" style="--pct:90%"></i></div><code>+25</code><strong class="rose">90</strong>
+    <code>8.0 s</code><div>One ordinary packet arrives during the simulated block</div><code>+0</code><strong class="rose">90</strong>
+  </div>
+  <div class="note"><h3>17 packets &nbsp; / &nbsp; 3 findings &nbsp; / &nbsp; 1 simulated drop</h3><p>The score decays by ten points per minute. The block has its own 600-second timer. Use <b>Jump to expiry</b> to reach 607 seconds and verify the release.</p></div>
+  <footer><span>Five journal records are counted separately from network packets</span><span>Fixture data only</span></footer>
+</section>
+<section class="lab">
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">04 / 06 &nbsp; Isolated Linux lab</span></header>
+  <h2>Did the kernel drop the packet?</h2>
+  <div class="split">
+    <div>
+      <h3><em>$drops verified drops</em></h3>
+      <p>A benign peer sent small application messages. Delivery succeeded before each block and resumed after release.</p>
+      <h3>What triggered the blocks?</h3>
+      <p>Two dashboard commands and a flood override. The override came from 50 synthetic observations held in memory.</p>
+      <h3>$kernel_median ms median readback</h3>
+      <p>Across $transitions transitions the p95 was $kernel_p95 ms. The helper verified nftables membership inside a private namespace.</p>
+    </div>
+    <img src="../docs/lab.png" alt="Isolated namespace test showing three kernel drops and an applied ICMP override">
+  </div>
+  <footer><span>56 observations on screen include six benign messages and 50 synthetic records</span><code>make lab-check</code></footer>
+</section>
+<section class="quality">
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">05 / 06 &nbsp; Classification</span></header>
+  <h2>Where did the rules make mistakes?</h2>
+  <p>$episodes synthetic episodes, with 40 positive and 40 benign examples for each rule. Counts and durations overlap.</p>
+  <table>
+    <thead><tr><th>Rule</th><th>TP</th><th>FP</th><th>TN</th><th>FN</th><th>Precision</th><th>Recall</th><th>False positive rate</th></tr></thead>
+    <tbody>$quality</tbody>
+  </table>
+  <div class="note"><p><b>$missed missed $misses positive cases.</b> The <b>$false</b> rule flagged <b>$false_alarms benign cases</b>. Slow activity can stay under a threshold. Legitimate peaks can cross it. The chosen distributions and balanced sample limit what we can infer about real networks.</p></div>
+  <footer><span>One classification per source and rule episode &nbsp; / &nbsp; Seed 42</span><span>Service and blacklist behavior checked separately</span></footer>
+</section>
+<section class="speed">
+  <header><span class="brand">Sentinel IPS</span><span class="kicker">06 / 06 &nbsp; Browser latency</span></header>
+  <h2>How quickly did the operator see an alert?</h2>
+  <div class="row">
+    <div><strong><em>$slowest ms</em></strong><p>Highest run p95</p></div>
+    <div><strong>$packets</strong><p>Observations</p></div>
+    <div><strong>$alerts</strong><p>Rendered alerts</p></div>
+    <div><strong>$losses</strong><p>Queue losses</p></div>
+  </div>
+  <table>
+    <thead><tr><th>Median / p95 in ms</th><th>Receipt to commit</th><th>Commit to render</th><th>Receipt to render</th><th>Losses</th></tr></thead>
+    <tbody>$intervals</tbody>
+  </table>
+  <div class="note"><p>Three 60-second trials submitted 100 normalized observations per second. The timer ended after two Chromium animation frames. This measures dashboard latency on the presentation machine. Real capture, upstream congestion and kernel filtering were outside these trials.</p></div>
+  <footer><span>Revision $revision &nbsp; / &nbsp; Config $config_hash</span><code>make evaluate</code></footer>
+</section>
+</body>
+</html>

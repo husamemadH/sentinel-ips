@@ -1,4 +1,4 @@
-.PHONY: smoke setup build contract check e2e offline-check screenshots evaluate demo replay observe lab lab-check units
+.PHONY: smoke setup build contract check e2e offline-check screenshots evaluate presentation demo replay observe lab lab-check units
 export PYTHONPATH := $(CURDIR)/src:$(CURDIR)/scripts
 CONFIG ?= $(HOME)/.config/sentinel-course/observe.yaml
 export FILE DEST CONFIG
@@ -59,6 +59,9 @@ lab-check: build
 
 evaluate: build
 	$(PY) scripts/evaluate.py
+
+presentation:
+	$(PY) scripts/presentation.py
 
 units:
 	systemd-analyze verify deploy/*.service
