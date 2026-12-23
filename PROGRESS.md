@@ -20,3 +20,13 @@ Local verification on Linux with Python 3.12 and Node 26
 - `make check` builds TypeScript and Vite, checks Ruff and runs 17 passing Python tests.
 - `make e2e` passes in Chromium using temporary SQLite state. The browser test caught an ordering bug in the expired status display. The API test caught an address conversion bug during blacklist validation. Both were fixed and retested.
 - Build warnings concern bundle size and third-party client directives. The test client warns about a deprecated HTTP dependency.
+
+## Integration pass
+
+Rechecked the original 17-test suite and Chromium walkthrough. A preliminary isolated lab connected two disposable namespaces, delivered a benign application message, confirmed two kernel drops and restored delivery. The following tasks move this proof into the complete release.
+
+- [ ] Validate full profiles, observation formats, replay and window lifecycle.
+- [ ] Add durable storage, serialized coordination and recovery.
+- [ ] Integrate passive sensors and the isolated firewall helper.
+- [ ] Finish authenticated endpoints, generated contracts and dashboard workflows.
+- [ ] Run edge tests, fresh-copy rehearsal, evaluation and release checks.
