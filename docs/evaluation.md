@@ -33,17 +33,17 @@ Three runs submit 100 normalized observations per second for 60 seconds. Each se
 
 | Run | Alerts | Commit median / p95 (ms) | Render after commit median / p95 (ms) | Total median / p95 (ms) | CPU | Peak MiB | Losses |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 60 | 2.524 / 4.256 | 40.213 / 77.438 | 42.411 / 80.797 | 6.29% | 94.47 | 0 |
-| 2 | 60 | 2.671 / 3.69 | 59.089 / 68.785 | 61.961 / 71.458 | 6.41% | 95.88 | 0 |
-| 3 | 60 | 2.659 / 3.933 | 60.781 / 78.597 | 63.494 / 82.797 | 6.61% | 96.88 | 0 |
+| 1 | 60 | 2.122 / 3.603 | 55.789 / 69.768 | 58.117 / 72.885 | 6.46% | 94.49 | 0 |
+| 2 | 60 | 2.684 / 4.268 | 56.232 / 73.008 | 59.17 / 76.171 | 6.64% | 96.25 | 0 |
+| 3 | 60 | 2.817 / 3.495 | 60.65 / 78.618 | 63.608 / 81.778 | 6.68% | 97.34 | 0 |
 
 The one-second p95 visibility target was met in all runs.
 
-Replay rates for three passes over a local 2,000-record benign capture were 3089.08, 2830.33, 3049.58 records/s. Timing includes validation, decoding, rule processing, database setup and snapshot generation.
+Replay rates for three passes over a local 2,000-record benign capture were 3076.56, 2890.23, 3103.03 records/s. Timing includes validation, decoding, rule processing, database setup and snapshot generation.
 
 ## Kernel checks
 
-The separate isolated test confirmed 3 kernel drops after UI commands and an in-memory override. Median commit-to-readback time was 86.222 ms and p95 was 106.229 ms over 6 transitions. [Kernel evidence](lab-results.json) includes TTL and table ownership checks. These measurements are separate from the browser timing workload.
+The separate isolated test confirmed 3 kernel drops after UI commands and an in-memory override. Median commit-to-readback time was 89.968 ms and p95 was 109.831 ms over 6 transitions. [Kernel evidence](lab-results.json) includes TTL and table ownership checks. These measurements are separate from the browser timing workload.
 
 ## Reproduction
 
