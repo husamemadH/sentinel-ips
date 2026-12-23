@@ -84,6 +84,7 @@ class Engine:
         self.next_decay = 2**63
         self.next_end = 2**63
         self.sequence = 0
+        self.original_ms: int | None = None
 
     def drain(self) -> list[tuple[str, Row]]:
         batch, self.effects = self.effects, []
@@ -227,6 +228,7 @@ class Engine:
         score = self.score(ip) if ip else 0
         row = dict(
             id=self.total,
+            original_ms=self.original_ms,
             ms=self.ms,
             src=ip,
             rule=rule,
@@ -461,6 +463,7 @@ class Engine:
     def ingest(self, t: int, o: Row):
         self.advance(t)
         self.sequence += 1
+        self.original_ms = o.get("original_ms")
         kind = o["kind"]
         if kind == "listeners":
             self.inventory(o)
