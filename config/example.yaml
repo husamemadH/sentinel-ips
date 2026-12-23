@@ -1,0 +1,24 @@
+live:
+  interface: null
+  local_ipv4: []
+  management_cidrs: []
+  allowed_sources: []
+  enforcement_scope: []
+rules:
+  syn:  {count: 100, window_ms: 1000, cooldown_ms: 30000, points: 60}
+  icmp: {count: 50, window_ms: 1000, cooldown_ms: 30000, points: 50}
+  scan: {count: 15, window_ms: 10000, cooldown_ms: 30000, points: 30}
+  ssh:  {count: 5, window_ms: 60000, cooldown_ms: 60000, points: 35}
+  payload: {cooldown_ms: 30000, points: 25}
+policy:
+  block_at: 75
+  ban_seconds: 600
+  decay_seconds: 60
+  decay_points: 10
+  repeat_points: 15
+  repeat_window_seconds: 300
+  inspect_payload: false
+  review_tcp_ports: [21, 23, 445, 3389, 6379]
+  approved_listeners: []
+storage:
+  retention_days: 7

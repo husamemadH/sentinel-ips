@@ -1,0 +1,72 @@
+[
+  {
+    "id": "M01",
+    "read": "01–03",
+    "implement": "Repository, dependency locks, typed settings, clock, profile paths, CLI, tests",
+    "acceptance": "Clean setup, valid defaults load, invalid fields rejected, demo starts without privileges",
+    "status": "pending"
+  },
+  {
+    "id": "M02",
+    "read": "03–04,09",
+    "implement": "Pure rules, scoring, simulated sink and fixtures",
+    "acceptance": "Exact correlated timeline and all individual scenario oracles pass under virtual time",
+    "status": "pending"
+  },
+  {
+    "id": "M03",
+    "read": "02,06",
+    "implement": "Coordinator, queue limits, migrations, audit, recovery",
+    "acceptance": "Restart keeps desired denies, resets volatile score, no duplicate intents, overflow visible",
+    "status": "pending"
+  },
+  {
+    "id": "M04",
+    "read": "07,09",
+    "implement": "Session, snapshot, demo controls, findings, stream, OpenAPI",
+    "acceptance": "Authenticated HTTP walkthrough, invalid origin rejected, gap recovery tested",
+    "status": "pending"
+  },
+  {
+    "id": "M05",
+    "read": "08–09",
+    "implement": "Real frontend vertical slice with overview, source drawer, demo and expiry",
+    "acceptance": "Browser completes correlated scenario from clean launch using actual API",
+    "status": "pending"
+  },
+  {
+    "id": "M06",
+    "read": "06–08",
+    "implement": "Remaining routes and pages, policies, CSV, audit and responsive states",
+    "acceptance": "Every control works, duplicate mutations safe, filters match export, no mock results",
+    "status": "pending"
+  },
+  {
+    "id": "M07",
+    "read": "03–04,09",
+    "implement": "Scapy normalization, redaction, offline PCAP replay",
+    "acceptance": "Replay parity and privacy tests pass without transmission or live access",
+    "status": "pending"
+  },
+  {
+    "id": "M08",
+    "read": "02–05",
+    "implement": "Passive Linux sources, journal, listeners and observe profile",
+    "acceptance": "Fixtures plus documented live sensor smoke result, limited visibility explicit, no firewall writes",
+    "status": "pending"
+  },
+  {
+    "id": "M09",
+    "read": "04–05",
+    "implement": "Restricted helper, lifecycle and deployment units",
+    "acceptance": "Fake helper fault suite and unit validation pass, isolated kernel test recorded separately",
+    "status": "pending"
+  },
+  {
+    "id": "M10",
+    "read": "05,09–10",
+    "implement": "Isolated installation verification, evaluation, docs and presentation rehearsal",
+    "acceptance": "Clean offline demo, check and e2e pass, lab verification and rollback documented, measured report attached",
+    "status": "pending"
+  }
+]

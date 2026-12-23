@@ -1,0 +1,339 @@
+@import "tailwindcss";
+:root {
+  font: 14px system-ui;
+  color: #9bacc1;
+  background: #080f19;
+  color-scheme: dark;
+}
+body {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 60% 0, #0d2030, transparent 55%);
+}
+h1,
+h2,
+b,
+strong,
+.brand {
+  color: #eef5ff;
+}
+h1 {
+  font-size: 28px;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+h2 {
+  font-size: 16px;
+  font-weight: 600;
+}
+b {
+  font-size: 31px;
+  letter-spacing: -1px;
+  font-weight: 550;
+}
+label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+}
+button,
+input,
+select,
+a,
+code,
+.group,
+.brand,
+.controls,
+header {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+button,
+input,
+select,
+a {
+  min-height: 36px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #172538;
+  border: 1px solid #2a3a50;
+  color: #dce8f8;
+  font-size: 13px;
+  font-weight: 500;
+}
+button,
+a,
+select {
+  cursor: pointer;
+}
+button:hover,
+a:hover {
+  background: #233a50;
+}
+button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.primary {
+  background: #45dfc1;
+  color: #06221e;
+  border-color: transparent;
+  font-weight: 650;
+  justify-content: center;
+}
+.primary:hover {
+  background: #65f3d7;
+}
+.cyan,
+.selected {
+  color: #48dfc6;
+}
+.amber {
+  color: #f8bf71;
+}
+.red,
+small {
+  color: #ff8690;
+}
+.brand {
+  font-size: 22px;
+  letter-spacing: -0.9px;
+}
+.login {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+}
+.login form {
+  width: min(400px, 95vw);
+  display: grid;
+  gap: 18px;
+  padding: 34px;
+}
+nav {
+  background: #0c1521;
+  border-right: 1px solid #1c2b3c;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 202px;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 15px;
+  gap: 6px;
+}
+nav label {
+  margin: 36px 12px 10px;
+  color: #788ca7;
+}
+nav .brand {
+  padding-left: 10px;
+}
+nav button,
+.plain {
+  background: transparent;
+  border: 0;
+  color: #9fb1c7;
+  gap: 12px;
+  min-height: 42px;
+  font-size: 14px;
+}
+.selected {
+  background: #113331;
+  color: #54e0c6;
+}
+.foot {
+  margin-top: auto;
+  padding: 12px;
+  line-height: 1.8;
+  font-size: 12px;
+}
+.workspace {
+  margin-left: 202px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 24px 3%;
+  gap: 18px;
+  max-width: 1600px;
+}
+.panel {
+  background: #101b2a;
+  border: 1px solid #213146;
+  border-radius: 14px;
+  padding: 18px 20px;
+  min-width: 0;
+}
+.controls,
+.group {
+  flex-wrap: wrap;
+}
+.group,
+code {
+  font-size: 12px;
+}
+.controls {
+  padding: 12px 16px;
+}
+.controls select:first-of-type {
+  flex: 1;
+}
+.metrics,
+.split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+.metrics header,
+.split header {
+  font-size: 13px;
+}
+.metrics .panel {
+  padding: 14px 18px;
+}
+.metrics b {
+  display: block;
+  margin-top: 5px;
+}
+.split {
+  grid-template-columns: 1.85fr 1fr;
+}
+.chart {
+  height: 196px;
+  margin-top: 16px;
+  font-size: 12px;
+}
+.risk header {
+  margin-bottom: 7px;
+}
+.bar {
+  height: 6px;
+  background: #25364a;
+  border-radius: 9px;
+  overflow: hidden;
+  margin: 6px 0 14px;
+}
+.bar div {
+  height: 100%;
+}
+.table-scroll {
+  overflow: auto;
+}
+table {
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+  white-space: nowrap;
+}
+td,
+th {
+  border-bottom: 1px solid #203046;
+  padding: 10px 8px;
+}
+th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8a9eb9;
+}
+td {
+  font-family: monospace;
+  color: #d5e1ef;
+}
+td span {
+  font: 13px system-ui;
+  text-transform: capitalize;
+}
+tbody tr:hover {
+  background: #142638;
+  cursor: pointer;
+}
+.plain {
+  min-height: 0;
+  padding: 0;
+  color: #e8f4ff;
+  font-family: system-ui;
+}
+.empty {
+  text-align: center;
+  padding: 28px 0;
+}
+.wide header,
+.panel > h2,
+.panel > p {
+  margin-bottom: 12px;
+}
+.panel > header + header,
+.panel > form + h2 {
+  margin-top: 9px;
+}
+aside.panel {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(420px, 100%);
+  border-radius: 0;
+  overflow: auto;
+  box-shadow: -30px 0 120px #0009;
+  z-index: 5;
+}
+pre {
+  background: #091320;
+  padding: 14px;
+  margin: 12px 0;
+  overflow: auto;
+}
+@media (max-width: 1050px) {
+  nav {
+    position: static;
+    width: auto;
+    flex-direction: row;
+    overflow: auto;
+    align-items: center;
+    padding: 10px;
+  }
+  nav label,
+  .foot {
+    display: none;
+  }
+  .workspace {
+    margin: 0;
+  }
+}
+@media (max-width: 740px) {
+  .metrics {
+    grid-template-columns: 1fr 1fr;
+  }
+  .split {
+    grid-template-columns: 1fr;
+  }
+  .workspace {
+    padding: 12px;
+    gap: 12px;
+  }
+  .metrics,
+  .split {
+    gap: 10px;
+  }
+  .metrics .panel,
+  .panel {
+    padding: 12px;
+  }
+  .metrics header {
+    font-size: 12px;
+  }
+  .group {
+    gap: 6px;
+  }
+  .controls > svg {
+    display: none;
+  }
+  .brand {
+    font-size: 18px;
+  }
+  .chart {
+    height: 155px;
+  }
+}

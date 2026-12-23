@@ -1,0 +1,15 @@
+[project]
+name="sentinel-ips"
+version="0.1.0"
+requires-python=">=3.12,<3.13"
+dependencies=["fastapi","uvicorn[standard]","pyyaml","scapy","pydantic>=2"]
+[dependency-groups]
+dev=["pytest","httpx","ruff","playwright"]
+[tool.pytest.ini_options]
+pythonpath=["src"]
+[tool.uv]
+package=false
+[tool.ruff]
+target-version="py312"
+[tool.ruff.lint]
+select=["E4","E7","E9","F","I"]
