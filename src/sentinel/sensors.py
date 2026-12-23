@@ -20,7 +20,7 @@ from typing import Callable
 import psutil
 
 from .config import Config, Profile, config_for, load_config
-from .ipc import connect, listener, verify_peer
+from .ipc import connect, listener, resolve_uid, verify_peer
 from .observations import journal, packet, validated
 
 MAX_FRAME = 1024 * 1024
@@ -125,7 +125,7 @@ def child(args):
             proc.stdout.close()
 
 
-def follow(stop, emit):
+def follow(stop, emit, lab_journal: bool = False):
     last = None
     gap = False
     while not stop.is_set():
@@ -139,6 +139,9 @@ def follow(stop, emit):
             "--unit=sshd.service",
             "--output-fields=MESSAGE,_COMM,_SYSTEMD_UNIT",
         ]
+        if lab_journal:
+            # Joining a network namespace does not isolate journal files.
+            args.append("--namespace=sentinel-course")
         if last:
             args += ["--after-cursor", last, "--no-tail"]
         else:
@@ -152,6 +155,11 @@ def follow(stop, emit):
                     os.access(p, os.R_OK)
                     for base in ("/var/log/journal", "/run/log/journal")
                     for p in Path(base).glob("*/system.journal")
+                    if (
+                        p.parent.name.endswith(".sentinel-course")
+                        if lab_journal
+                        else "." not in p.parent.name
+                    )
                 )
                 emit(
                     inserts(
@@ -253,12 +261,12 @@ def capture(stop, emit, cfg: Config, backend: str, counters: Counter):
                     accept(frame)
 
 
-def producer(role, cfg, backend, stop, emit, counters):
+def producer(role, cfg, backend, stop, emit, counters, lab_journal=False):
     try:
         if role == "capture":
             capture(stop, emit, cfg, backend, counters)
         elif role == "journal":
-            follow(stop, emit)
+            follow(stop, emit, lab_journal)
         else:
             while not stop.is_set():
                 item = inventory()
@@ -278,7 +286,14 @@ def producer(role, cfg, backend, stop, emit, counters):
         emit(inserts(role, "down", "collector_unavailable"))
 
 
-def serve(path: Path, expected_uid: int, role: str, cfg: Config, backend: str):
+def serve(
+    path: Path,
+    expected_uid: int,
+    role: str,
+    cfg: Config,
+    backend: str,
+    lab_journal: bool = False,
+):
     with listener(path) as server:
         while True:
             conn, _ = server.accept()
@@ -302,7 +317,7 @@ def serve(path: Path, expected_uid: int, role: str, cfg: Config, backend: str):
 
                 worker = threading.Thread(
                     target=producer,
-                    args=(role, cfg, backend, stop, emit, counters),
+                    args=(role, cfg, backend, stop, emit, counters, lab_journal),
                     daemon=True,
                 )
                 worker.start()
@@ -439,12 +454,17 @@ def main():
     parser.add_argument("--role", required=True, choices=ROLES)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--socket", type=Path, required=True)
-    parser.add_argument("--uid", type=int, required=True)
+    parser.add_argument("--uid", type=resolve_uid, required=True)
     parser.add_argument("--backend", choices=("scapy", "dumpcap"), default="scapy")
+    parser.add_argument(
+        "--lab-journal",
+        action="store_true",
+        help="Follow only the sentinel-course journal namespace",
+    )
     args = parser.parse_args()
     os.umask(0o077)
     cfg = config_for(Profile.OBSERVE, load_config(args.config))
-    serve(args.socket, args.uid, args.role, cfg, args.backend)
+    serve(args.socket, args.uid, args.role, cfg, args.backend, args.lab_journal)
 
 
 if __name__ == "__main__":

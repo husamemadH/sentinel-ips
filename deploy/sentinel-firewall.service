@@ -1,0 +1,37 @@
+[Unit]
+Description=Sentinel course IPS firewall
+ConditionPathExists=/etc/sentinel/config.yaml
+ConditionPathExists=/etc/sentinel/enable-enforcement
+ConditionPathExists=/run/netns/sentinel-course
+
+[Service]
+Type=simple
+User=sentinel-firewall
+Group=sentinel-ipc
+WorkingDirectory=/opt/sentinel
+Environment=PYTHONPATH=/opt/sentinel/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=sentinel-firewall
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitCORE=0
+Restart=on-failure
+RestartSec=3
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+NetworkNamespacePath=/run/netns/sentinel-course
+StateDirectory=sentinel-firewall
+StateDirectoryMode=0700
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+ExecStart=/usr/bin/env /opt/sentinel/.venv/bin/python -s -m sentinel.firewall --enable-enforcement --config /etc/sentinel/config.yaml --socket /run/sentinel-firewall/helper.sock --seal /var/lib/sentinel-firewall/identity --uid sentinel-web

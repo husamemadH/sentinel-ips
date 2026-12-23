@@ -14,16 +14,7 @@ import {
   FlaskConical,
   Timer,
 } from "lucide-react";
-import {
-  AreaChart,
-  Area,
-  ResponsiveContainer,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from "recharts";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useQuery, type Snapshot, type Send, type Finding } from "./transport";
 import {
   scenarios,
@@ -37,6 +28,8 @@ import {
   Empty,
   ErrorBox,
 } from "./ui";
+
+const TrafficChart = lazy(() => import("./TrafficChart"));
 
 type DemoProps = { d: Snapshot; send: Send; disabled: boolean };
 type Catalog = {
@@ -252,10 +245,6 @@ export function Overview({
     ["Degraded sensors", t.degraded, RadioTower, "blue"],
   ] as const;
   const bands = Object.entries(t.distribution).sort((a, b) => b[1] - a[1]);
-  const graph =
-    d.series.length > 1
-      ? d.series
-      : [...d.series, { second: 1, packets: null }];
   return (
     <>
       <div className="metrics">
@@ -273,68 +262,21 @@ export function Overview({
         <section className="panel traffic">
           <header>
             <h2>Network traffic</h2>
-            <span className="sub">Packets / second</span>
+            <span className="sub">
+              {d.series.some((point) => point.packets === null)
+                ? "Packets / second · gaps in coverage"
+                : "Packets / second"}
+            </span>
           </header>
-          <div
-            className="chart"
-            role="img"
-            aria-label={
-              "Observed packets per second, peak " +
-              Math.max(...graph.map((x) => x.packets || 0))
+          <Suspense
+            fallback={
+              <div className="chart">
+                <span className="waiting">Loading chart…</span>
+              </div>
             }
           >
-            <ResponsiveContainer minWidth={0}>
-              <AreaChart data={graph} margin={{ top: 12, left: 0, right: 14 }}>
-                <defs>
-                  <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#2ce1ba" stopOpacity={0.4} />
-                    <stop
-                      offset="100%"
-                      stopColor="#2ce1ba"
-                      stopOpacity={0.015}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid
-                  vertical={false}
-                  stroke="#253341"
-                  strokeDasharray="3 4"
-                />
-                <XAxis
-                  dataKey="second"
-                  minTickGap={28}
-                  tickLine={false}
-                  tickFormatter={(x) => x + "s"}
-                  axisLine={false}
-                />
-                <YAxis
-                  width={39}
-                  axisLine={false}
-                  tickLine={false}
-                  allowDecimals={false}
-                />
-                <Tooltip
-                  labelFormatter={(v) => v + "s"}
-                  contentStyle={{
-                    background: "#101d2b",
-                    borderColor: "#34465b",
-                    borderRadius: 8,
-                  }}
-                />
-                <Area
-                  dataKey="packets"
-                  isAnimationActive={false}
-                  stroke="#3de4be"
-                  fill="url(#fill)"
-                  strokeWidth={2.1}
-                  dot={
-                    d.series.length <= 12 ? { r: 2.5, fill: "#3de4be" } : false
-                  }
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-            {!d.packets && <span className="waiting">Waiting for traffic</span>}
-          </div>
+            <TrafficChart series={d.series} packets={d.packets} />
+          </Suspense>
           <div className="bands">
             {bands.length ? (
               bands.map(([k, v], i) => (
@@ -425,6 +367,7 @@ export function Health({ d }: { d: Snapshot }) {
           .filter(
             (h) =>
               h.state !== "disabled" ||
+              h.component === "firewall" ||
               d.profile === "observe" ||
               d.profile === "enforce",
           )

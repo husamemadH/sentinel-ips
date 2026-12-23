@@ -1,5 +1,6 @@
 """Test-only local browser fixture shared by timed evaluation and walkthroughs."""
 
+import os
 import secrets
 import shutil
 import tempfile
@@ -41,7 +42,11 @@ def browser_session(options=None):
             assert server.started, (
                 "Test port 8765 unavailable. Stop any running dashboard."
             )
-            browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+            browser = pw.chromium.launch(
+                executable_path=None
+                if os.environ.get("SENTINEL_BUNDLED_CHROMIUM") == "1"
+                else shutil.which("chromium")
+            )
             try:
                 p = browser.new_page(
                     viewport=dict(width=1366, height=768), reduced_motion="reduce"

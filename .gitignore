@@ -7,3 +7,11 @@ __pycache__/
 .env*
 *.pcap*
 *.log
+
+# Machine-local data
+config/private*.yaml
+config/observe.yaml
+*.sqlite*
+*.db*
+*.sock
+.run/

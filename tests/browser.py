@@ -116,10 +116,18 @@ def run():
         click("Reports")
         assert p.evaluate("document.documentElement.scrollWidth") <= 390
         p.set_viewport_size(dict(width=1366, height=768))
+        already_offline = not p.evaluate("navigator.onLine")
         p.context.set_offline(True)
+        if already_offline:
+            # A loopback-only browser is offline before Playwright cuts HTTP.
+            # Trigger the same transition event so the open stream rechecks
+            # localhost against the actual disconnected browser transport.
+            p.evaluate("window.dispatchEvent(new Event('offline'))")
         expect(p.get_by_text("Disconnected.", exact=False)).to_be_visible(timeout=12000)
         p.context.set_offline(False)
         expect(p.get_by_text("Connected", exact=True)).to_be_visible(timeout=20000)
+        click("Overview")
+        expect(p.locator(".metric b")).to_have_text(["17", "3", "1", "1", "0"])
         click("Sign out")
         expect(p.get_by_label("One-time code")).to_be_visible()
         print(

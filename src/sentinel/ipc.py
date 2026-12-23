@@ -44,3 +44,11 @@ def connect(path: Path, expected: int, timeout: float = 2.0):
         sock.connect(str(path))
         verify_peer(sock, expected)
         yield sock
+
+
+def resolve_uid(value: str) -> int:
+    import pwd
+
+    if value.isdecimal():
+        return int(value)
+    return pwd.getpwnam(value).pw_uid

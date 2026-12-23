@@ -283,11 +283,14 @@ class Store:
 
     def action(self, d: Row | None, a: Row):
         if not d:
+            # Adopted kernel timers may outlive the deciding process.
+            self.audit(a["ms"], "membership", a["src"], a["status"])
             return
         result = a["status"]
         verified = (
             wall_ms()
             if self.profile == Profile.ENFORCE
+            and a is not d
             and result in ("APPLIED", "RELEASED", "EXPIRED", "FAILED")
             else None
         )
@@ -398,11 +401,14 @@ class Store:
             self.last_second = current
         if queue_losses:
             e.metrics[current]["queue_losses"] += queue_losses
+        if coverage == "gap":
+            e.metrics[current]
         self.db.executemany(
             """INSERT INTO metrics VALUES(?,?,?,?,?,?,?,?,?)
             ON CONFLICT(run_id,second) DO UPDATE SET packets=packets+excluded.packets,wire_bytes=wire_bytes+excluded.wire_bytes,
             findings=findings+excluded.findings,queue_losses=queue_losses+excluded.queue_losses,
-            simulated_drops=simulated_drops+excluded.simulated_drops,kernel_drops=excluded.kernel_drops,coverage=excluded.coverage""",
+            simulated_drops=simulated_drops+excluded.simulated_drops,kernel_drops=excluded.kernel_drops,
+            coverage=CASE WHEN metrics.coverage='gap' THEN 'gap' ELSE excluded.coverage END""",
             [
                 (
                     self.run,
@@ -427,6 +433,37 @@ class Store:
             return
         self.last_sweep = now
         cutoff = now - 86400000 * days
+        if self.profile.live and self.run and cutoff > self.start_ms:
+            # An always-on collector may have no completed runs for weeks.
+            # Do not apply wall-clock ageing to the virtual demonstration clock.
+            elapsed = cutoff - self.start_ms
+            self.db.execute(
+                """DELETE FROM decisions WHERE id IN (
+                   SELECT id FROM decisions WHERE run_id=? AND elapsed_ms<?
+                   AND result NOT IN ('PENDING','UNKNOWN') AND coalesce(expires_utc_ms,0)<=?
+                   LIMIT 4096)""",
+                (self.run, elapsed, now),
+            )
+            # Deleting a decision cascades to its actions, findings and credits.
+            # Standalone rows have their own retention timestamp.
+            for table, clock, before, condition in (
+                ("findings", "elapsed_ms", elapsed, "decision_id IS NULL"),
+                ("score_changes", "elapsed_ms", elapsed, "decision_id IS NULL"),
+                ("services", "last_ms", elapsed, "status='resolved'"),
+                ("metrics", "second", elapsed // 1000, "1"),
+                (
+                    "audit",
+                    "elapsed_ms",
+                    elapsed,
+                    "NOT EXISTS (SELECT 1 FROM decisions d WHERE d.request_id=audit.request_id AND d.result IN ('PENDING','UNKNOWN'))",
+                ),
+            ):
+                self.db.execute(
+                    f"""DELETE FROM {table} WHERE rowid IN (
+                    SELECT rowid FROM {table} WHERE run_id=? AND {clock}<? AND {condition}
+                    LIMIT 4096)""",
+                    (self.run, before),
+                )
         self.db.execute(
             """DELETE FROM runs WHERE id IN (SELECT id FROM runs WHERE end_utc_ms<? AND id NOT IN
         (SELECT run_id FROM decisions WHERE result IN ('PENDING','UNKNOWN') OR expires_utc_ms>?) LIMIT 16)""",

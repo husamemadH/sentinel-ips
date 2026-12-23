@@ -81,6 +81,8 @@ class Engine:
         )
         self.effects: list[tuple[str, Row]] = []
         self.next_cleanup = 1000
+        self.eviction_second = -1
+        self.eviction_candidates: deque[str] = deque()
         self.next_decay = 2**63
         self.next_end = 2**63
         self.sequence = 0
@@ -189,6 +191,23 @@ class Engine:
                 ]
             )
         )
+
+    def make_room(self) -> bool:
+        """Scan at most once a second when admission is under pressure."""
+        if self.ms // 1000 != self.eviction_second:
+            self.eviction_second = self.ms // 1000
+            self.eviction_candidates = deque(
+                key
+                for key, source in self.sources.items()
+                if self.evictable(key, source)
+            )
+        while self.eviction_candidates:
+            ip = self.eviction_candidates.popleft()
+            s = self.sources.get(ip)
+            if s is not None and self.evictable(ip, s):
+                self.sources.pop(ip)
+                return True
+        return False
 
     def release(
         self, ip: str, status: str = "RELEASED", at: int | None = None, log: bool = True
@@ -380,7 +399,9 @@ class Engine:
         ):
             status = "FAILED"
         elif self.profile == Profile.ENFORCE:
-            status = "PENDING" if self.verified else "UNKNOWN"
+            # An offline helper received no request. Reserve UNKNOWN for an
+            # actual submission whose result could not be verified.
+            status = "PENDING" if self.verified else "FAILED"
         else:
             status = "SIMULATED" if op in ("block", "deny") else "RELEASED"
             if op == "block" and end is not None:
@@ -422,10 +443,9 @@ class Engine:
         )
         return d
 
-    def uncertain(self):
-        if self.verified:
-            for d in self.pending.values():
-                self.transition(d, d["src"], "UNKNOWN", "READBACK_UNAVAILABLE")
+    def uncertain(self, sent: Row | None = None):
+        if self.verified and sent:
+            self.transition(sent, sent["src"], "UNKNOWN", "READBACK_UNAVAILABLE")
         self.verified = False
         self.kernel_drops = None
 
@@ -513,13 +533,9 @@ class Engine:
                 self.metrics[t // 1000]["simulated_drops"] += 1
             return
         if ip not in self.sources and len(self.sources) >= 4096:
-            victim = next(
-                (k for k, v in self.sources.items() if self.evictable(k, v)), None
-            )
-            if victim is None:
+            if not self.make_room():
                 self.lost += 1
                 return
-            self.sources.pop(victim)
         if ip not in self.sources:
             self.sources[ip] = Source()
         s = self.sources[ip]

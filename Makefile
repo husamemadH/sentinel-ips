@@ -1,15 +1,20 @@
-.PHONY: setup build contract check e2e screenshots evaluate demo replay observe lab lab-check units
+.PHONY: smoke setup build contract check e2e offline-check screenshots evaluate demo replay observe lab lab-check units
 export PYTHONPATH := $(CURDIR)/src:$(CURDIR)/scripts
+CONFIG ?= $(HOME)/.config/sentinel-course/observe.yaml
 export FILE DEST CONFIG
 PY := .venv/bin/python
+ASSETS := frontend/dist/index.html
 
 setup:
 	uv sync --locked
-	cd frontend && npm ci
-	@command -v chromium >/dev/null || .venv/bin/playwright install chromium
+	cd frontend && npm ci --no-fund --no-audit
+	@if [ "$$SENTINEL_BUNDLED_CHROMIUM" = 1 ] || ! command -v chromium >/dev/null; then .venv/bin/playwright install chromium; fi
 
 build:
 	cd frontend && npm run build
+
+$(ASSETS): $(wildcard frontend/src/*) frontend/package-lock.json frontend/index.html frontend/tsconfig.json frontend/vite.config.ts
+	$(MAKE) build
 
 contract:
 	$(PY) scripts/contract.py
@@ -22,22 +27,29 @@ check: build
 	cd frontend && npm test
 	.venv/bin/pytest -q
 
-demo: build
+demo: $(ASSETS)
 	$(PY) -m sentinel
 
-replay: build
+replay: $(ASSETS)
 	@test -n "$$FILE" && test -n "$$DEST" || { echo 'Usage: make replay FILE=sample.pcap DEST=192.0.2.1'; exit 2; }
 	$(PY) -m sentinel replay --file "$$FILE" --dest "$$DEST"
 
-observe: build
+observe: $(ASSETS)
 	@test -n "$$CONFIG" || { echo 'Usage: make observe CONFIG=/path/to/private.yaml'; exit 2; }
 	$(PY) -m sentinel observe --config "$$CONFIG"
 
-lab: build
+lab: $(ASSETS)
 	$(PY) -m sentinel enforce --enable-enforcement --lab
+
+smoke: build
+	$(PY) scripts/smoke.py
 
 e2e: build
 	$(PY) tests/browser.py
+
+# Rehearse with only loopback available inside a fresh unprivileged namespace.
+offline-check: build
+	unshare --map-current-user --net --keep-caps sh -ec 'ip link set lo up; exec setpriv --bounding-set=-all --no-new-privs $(PY) scripts/rehearse.py'
 
 screenshots: build
 	SCREENSHOTS=1 $(PY) tests/browser.py

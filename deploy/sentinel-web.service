@@ -1,0 +1,41 @@
+[Unit]
+Description=Sentinel course IPS web
+ConditionPathExists=/etc/sentinel/config.yaml
+Requires=sentinel-firewall.service sentinel-capture.service sentinel-journal.service sentinel-listeners.service
+After=sentinel-firewall.service sentinel-capture.service sentinel-journal.service sentinel-listeners.service
+ConditionPathExists=/etc/sentinel/enable-enforcement
+
+[Service]
+Type=simple
+User=sentinel-web
+Group=sentinel-ipc
+WorkingDirectory=/opt/sentinel
+Environment=PYTHONPATH=/opt/sentinel/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=sentinel-web
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitCORE=0
+Restart=on-failure
+RestartSec=3
+CapabilityBoundingSet=
+StateDirectory=sentinel-web
+StateDirectoryMode=0700
+RestrictAddressFamilies=AF_UNIX AF_INET
+IPAddressDeny=any
+IPAddressAllow=localhost
+ExecStart=/usr/bin/env /opt/sentinel/.venv/bin/python -s -m sentinel enforce --enable-enforcement --deployed --config /etc/sentinel/config.yaml --state /var/lib/sentinel-web --code-file /run/sentinel-web/code
+
+[Install]
+WantedBy=multi-user.target

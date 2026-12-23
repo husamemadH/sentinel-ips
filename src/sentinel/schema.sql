@@ -63,4 +63,3 @@ CREATE INDEX actions_decision ON actions(decision_id);
 CREATE INDEX changes_decision ON score_changes(decision_id);
 CREATE INDEX changes_run ON score_changes(run_id);
 CREATE INDEX commands_run ON commands(run_id);
-

@@ -1,0 +1,34 @@
+[Unit]
+Description=Sentinel course IPS capture
+ConditionPathExists=/etc/sentinel/config.yaml
+ConditionPathExists=/run/netns/sentinel-course
+
+[Service]
+Type=simple
+User=sentinel-capture
+Group=sentinel-ipc
+WorkingDirectory=/opt/sentinel
+Environment=PYTHONPATH=/opt/sentinel/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=sentinel-capture
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitCORE=0
+Restart=always
+RestartSec=3
+CapabilityBoundingSet=CAP_NET_RAW
+AmbientCapabilities=CAP_NET_RAW
+NetworkNamespacePath=/run/netns/sentinel-course
+RestrictAddressFamilies=AF_UNIX AF_PACKET AF_NETLINK AF_INET AF_INET6
+ExecStart=/usr/bin/env /opt/sentinel/.venv/bin/python -s -m sentinel.sensors --config /etc/sentinel/config.yaml --role capture --socket /run/sentinel-capture/events.sock --uid sentinel-web

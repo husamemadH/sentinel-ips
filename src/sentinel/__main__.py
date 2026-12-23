@@ -4,6 +4,7 @@ import argparse
 import os
 import pwd
 import secrets
+import signal
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -128,6 +129,7 @@ def private_directory(path: Path):
 
 def main():
     os.umask(0o077)
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     p = parser()
     args = p.parse_args()
     if os.geteuid() == 0:
@@ -149,7 +151,6 @@ def main():
                     raise PermissionError(
                         "Choose a login directory owned by the service"
                     )
-                args.code_file.unlink(missing_ok=True)
                 with args.code_file.open("x") as f:
                     f.write(code + "\n")
                 stack.callback(args.code_file.unlink, missing_ok=True)
@@ -174,6 +175,8 @@ def main():
             server.run()
             if not server.started:
                 raise SystemExit(1)
+    except KeyboardInterrupt:
+        return
     except (ValueError, PermissionError, OSError, RuntimeError, KeyError) as exc:
         p.error(str(exc))
 

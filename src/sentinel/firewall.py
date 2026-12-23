@@ -18,7 +18,7 @@ from typing import Literal, Self
 from pydantic import Field, model_validator
 
 from .config import Live, Profile, Strict, config_for, load_config
-from .ipc import connect, listener, verify_peer
+from .ipc import connect, listener, resolve_uid, verify_peer
 
 NFT = "/usr/bin/nft"
 IP = "/usr/bin/ip"
@@ -374,7 +374,7 @@ def main():
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--socket", type=Path, required=True)
     parser.add_argument("--seal", type=Path, required=True)
-    parser.add_argument("--uid", type=int, required=True)
+    parser.add_argument("--uid", type=resolve_uid, required=True)
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--enable-enforcement", action="store_true")
     choice.add_argument("--cleanup", choices=("dry-run", "confirm"))

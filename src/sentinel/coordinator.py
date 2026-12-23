@@ -73,6 +73,8 @@ class Session:
         self.health: dict[str, Row] = {}
         self.counts: Counter = Counter()
         self.losses = 0
+        self.accounted_source_losses = 0
+        self.gaps: set[int] = set()
         self.verified_start = False
         self.sensor_roles = {e.role for e in options.sensors}
         with self.store.transaction():
@@ -89,6 +91,8 @@ class Session:
                     "offline" if not self.profile.live else "not_configured",
                 )
         self.status("database", "ok", "writable")
+        if self.profile == Profile.DEMO:
+            self.status("input", "ok", "synthetic_fixtures")
         if self.profile == Profile.ENFORCE:
             self.status("firewall", "degraded", "awaiting_readback")
         else:
@@ -99,6 +103,9 @@ class Session:
             )
 
     def reset(self, clear: bool):
+        self.gaps.clear()
+        self.losses = self.accounted_source_losses = 0
+        self.health.pop("queue", None)
         cfg, revision = self.store.start(self.base, clear)
         self.run = self.store.run
         self.started = time.monotonic_ns()
@@ -231,25 +238,44 @@ class Session:
 
     def observe(self, obs: Row):
         if obs["kind"] == "health":
-            self.health[obs["component"]] = {
-                k: v for k, v in obs.items() if k != "kind"
-            }
+            self.e.advance(self.now())
+            role = obs["component"]
+            if role == "capture" and obs["state"] in ("degraded", "down"):
+                self.gaps.add(self.e.ms // 1000)
+            if (
+                role == "listeners"
+                and obs["state"] == "down"
+                and self.e.visibility != "unavailable"
+            ):
+                # Preserve the last successful poll's timestamp and bindings.
+                self.e.visibility = "unavailable"
+                self.e.services = [dict(row, stale=True) for row in self.e.services]
+                self.e.effects.append(
+                    ("inventory", dict(rows=self.e.services, ms=self.e.ms))
+                )
+            self.health[role] = {k: v for k, v in obs.items() if k != "kind"}
         else:
             self.e.ingest(self.now(), obs)
 
     def flush(self, losses: int = 0) -> list[Row]:
-        if losses or self.e.lost:
+        new_losses = losses + self.e.lost - self.accounted_source_losses
+        self.accounted_source_losses = self.e.lost
+        if new_losses:
             self.losses += losses
             self.status(
                 "queue", "degraded", "capacity", lost_count=self.losses + self.e.lost
             )
-        coverage = (
-            "gap"
-            if self.health.get("capture", {}).get("state") in ("down", "degraded")
-            else "ok"
-        )
-        intents = self.store.flush(self.e, losses, coverage)
-        if self.e.deny != self.denied.keys() or intents:
+        current = self.e.ms // 1000
+        self.gaps = {sec for sec in self.gaps if sec >= current - 59}
+        if new_losses or self.health.get("capture", {}).get("state") in (
+            "down",
+            "degraded",
+        ):
+            self.gaps.add(current)
+        coverage = "gap" if current in self.gaps else "ok"
+        transitioned = any(kind == "transition" for kind, _ in self.e.effects)
+        intents = self.store.flush(self.e, new_losses, coverage)
+        if transitioned or self.e.deny != self.denied.keys() or intents:
             self.denied = self.store.denied()
         self.store.sweep(self.e.config.storage.retention_days)
         return intents
@@ -257,7 +283,7 @@ class Session:
     def complete(self, d: Row | None, state: Row | None):
         if state is None:
             self.uncertain = d or self.uncertain
-            self.e.uncertain()
+            self.e.uncertain(d)
             self.status("firewall", "down", "membership_unknown")
             self.store.audit(self.e.ms, "readback", None, "UNKNOWN")
             return
@@ -290,7 +316,10 @@ class Session:
             old = self.store.command(key, signature)
         except ValueError as exc:
             raise Conflict(str(exc)) from exc
-        if old:
+        if old and (
+            run == self.run
+            or (op in ("reset", "demo/reset") and old[1].get("run_id") == self.run)
+        ):
             return old
         if run != self.run:
             raise Conflict("Run has changed. Refresh the page.")
@@ -455,7 +484,7 @@ class Session:
             verified=e.verified,
             last_verified=self.last_verified,
             series=[
-                dict(second=i, packets=e.series.get(i, 0))
+                dict(second=i, packets=None if i in self.gaps else e.series.get(i, 0))
                 for i in range(max(0, e.ms // 1000 - 59), e.ms // 1000 + 1)
             ],
             findings=findings[:100],

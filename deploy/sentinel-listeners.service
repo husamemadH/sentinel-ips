@@ -1,0 +1,33 @@
+[Unit]
+Description=Sentinel course IPS listeners
+ConditionPathExists=/etc/sentinel/config.yaml
+ConditionPathExists=/run/netns/sentinel-course
+
+[Service]
+Type=simple
+User=sentinel-listeners
+Group=sentinel-ipc
+WorkingDirectory=/opt/sentinel
+Environment=PYTHONPATH=/opt/sentinel/src
+Environment=PYTHONDONTWRITEBYTECODE=1
+RuntimeDirectory=sentinel-listeners
+RuntimeDirectoryMode=0750
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+LimitCORE=0
+Restart=always
+RestartSec=3
+CapabilityBoundingSet=
+NetworkNamespacePath=/run/netns/sentinel-course
+RestrictAddressFamilies=AF_UNIX AF_NETLINK AF_INET AF_INET6
+ExecStart=/usr/bin/env /opt/sentinel/.venv/bin/python -s -m sentinel.sensors --config /etc/sentinel/config.yaml --role listeners --socket /run/sentinel-listeners/events.sock --uid sentinel-web

@@ -4,6 +4,7 @@ import json
 import statistics
 import subprocess
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 from browserkit import browser_session
@@ -123,6 +124,13 @@ def main():
     if not __debug__:
         raise SystemExit("Tests require assertions")
     report = {
+        "captured_utc": datetime.now(timezone.utc).isoformat(),
+        "config_hash": load_config(CONFIG).digest,
+        "revision": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True
+        ).strip()
+        if Path(".git").exists()
+        else "source archive",
         "nft": subprocess.check_output(
             ["/usr/bin/nft", "--version"], text=True
         ).strip(),

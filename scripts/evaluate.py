@@ -27,38 +27,44 @@ from sentinel.observations import labels
 
 SEED = 42
 RULES = ("SYN", "ICMP", "SCAN", "SSH", "PAYLOAD")
+# Per rule, the two pairs are the ranges of event counts and durations (ms)
+# for a labeled incident and for legitimate activity, respectively. The
+# generator does not read thresholds or detector results.
+BANDS = {
+    "SYN": (((85, 180), (300, 1500)), ((2, 125), (450, 3500))),
+    "ICMP": (((42, 97), (250, 1450)), ((1, 64), (400, 3300))),
+    "SCAN": (((13, 30), (2500, 15000)), ((1, 18), (4000, 24000))),
+    "SSH": (((4, 12), (5000, 90000)), ((1, 6), (20000, 160000))),
+}
 
 
-def episode(rng, rule, positive, case):
+def episode(rng, rule, positive):
     """Labels come from scenario intent. Include slow incidents and legitimate bursts."""
     if rule == "PAYLOAD":
         if positive:
             value = rng.choice(
                 [b"api_key=fiction", b"Authorization: test-only", b"password=example"]
             )
-            if case < 4:
-                value = b" " * 2050 + value
+            value = b" " * rng.randint(0, 2450) + b"\r\n" + value
         else:
             value = rng.choice(
-                [b"api_key=", b"password_changed=false", b"Content-Type: text/plain"]
+                [
+                    b"api_key=",
+                    b"password_changed=false",
+                    b"Content-Type: text/plain",
+                    b"Documentation example password=placeholder",
+                    b"Authorization:",
+                    b"Update complete",
+                    b"api_key_required=true",
+                    b"status=ok",
+                ]
             )
-            if case < 2:
-                value = b"Documentation example password=placeholder"
         return [(0, packet(8080, labels=labels(value)))]
-    sizes = {
-        "SYN": ((100, 175), (2, 90)),
-        "ICMP": ((50, 90), (1, 40)),
-        "SCAN": ((15, 26), (1, 12)),
-        "SSH": ((5, 10), (1, 4)),
-    }
-    # First few benign episodes represent legitimate high-volume use.
-    count = rng.randint(*sizes[rule][0 if positive or case < 2 else 1])
-    span = {"SYN": 850, "ICMP": 900, "SCAN": 7000, "SSH": 40000}[rule]
-    if positive and case < 4:
-        span *= 5
+    sizes, durations = BANDS[rule][0 if positive else 1]
+    count = rng.randint(*sizes)
+    span = rng.randint(*durations)
     result = []
-    for i in range(count):
-        ts = i * span // count + rng.randrange(max(1, span // count))
+    for i, ts in enumerate(sorted(rng.randint(0, span) for _ in range(count))):
         if rule == "SYN":
             obs = packet(443, syn=True)
         elif rule == "ICMP":
@@ -81,9 +87,9 @@ def classify():
     for rule in RULES:
         counts = Counter()
         for positive in (True, False):
-            for case in range(40):
+            for _ in range(40):
                 e = Engine()
-                for ms, obs in episode(rng, rule, positive, case):
+                for ms, obs in episode(rng, rule, positive):
                     e.ingest(ms, obs)
                 detections = sum(f["rule"] == rule for f in e.findings)
                 outcome = (
@@ -259,7 +265,7 @@ def report(data):
         "",
         "## Detection quality",
         "",
-        "The held-out generator uses seed 42 and fresh state for each of 400 independent rule episodes. Every rule has 40 positives and 40 negatives. Intent determines the label before evaluation. The first four positives per rule model slow or late indicators. Two negatives model legitimate bursts or documentation examples that resemble sensitive fields. The other episodes vary counts and timing within predeclared bands. Development uses the separate nine demonstration fixtures.",
+        "The evaluation uses seed 42 and fresh state for each of 400 independent synthetic episodes. Every rule has 40 positives and 40 negatives. Scenario intent determines each label before the detector runs. These episodes are separate from the nine development demonstrations. The bands deliberately overlap. Event counts and durations are sampled uniformly, then event times are sampled independently within each duration. No packets or authentication attempts are sent.",
         "",
         "| Rule | TP | FP | TN | FN | Precision | Recall | False positive rate | Duplicates |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
@@ -274,7 +280,22 @@ def report(data):
         )
     text += [
         "",
-        "One source and rule contribute at most one classification per episode. Precision is TP/(TP+FP), recall is TP/(TP+FN), and the false positive rate is FP/(FP+TN). Undefined ratios display N/A. Similar rows follow from the shared case mix. Slower bursts and fields beyond the inspection limit account for misses. A rate alone cannot distinguish a legitimate peak from a flood. Review thresholds before enabling lab filtering.",
+        "One source and rule contribute at most one classification per episode. Precision is TP/(TP+FP), recall is TP/(TP+FN), and the false positive rate is FP/(FP+TN). Undefined ratios display N/A. The balanced sample and chosen ranges strongly affect these numbers. Slower or smaller bursts and fields beyond the inspection limit can be missed. Legitimate peaks and documentation examples can trigger a warning.",
+        "",
+        "| Rule | Incident count | Incident duration (ms) | Benign count | Benign duration (ms) |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for rule, (positive, negative) in BANDS.items():
+        text.append(
+            "| "
+            + rule
+            + " | "
+            + " | ".join(f"{lo}–{hi}" for lo, hi in (*positive, *negative))
+            + " |"
+        )
+    text += [
+        "",
+        "Payload positives contain an invented field after 0–2,450 padding bytes and a line break. The eight benign templates include an example assignment with a placeholder. The [generator](../scripts/evaluate.py) passes each example through the same label extractor used during replay.",
         "",
         "The independent service check raised one warning across two polls and resolved it after a complete empty poll. The deny check confirmed score override, suppression and restoration following removal.",
         "",
@@ -339,6 +360,7 @@ def main():
     data = dict(
         captured_utc=datetime.now(timezone.utc).isoformat(),
         seed=SEED,
+        episode_ranges=BANDS,
         revision=subprocess.check_output(
             ["git", "rev-parse", "HEAD"], text=True
         ).strip()
