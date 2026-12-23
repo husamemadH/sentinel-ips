@@ -592,7 +592,7 @@ class Reader:
 
         def line(*values):
             stream = io.StringIO()
-            csv.writer(stream).writerow(
+            csv.writer(stream, quoting=csv.QUOTE_ALL).writerow(
                 "'" + v
                 if isinstance(v, str) and v.lstrip().startswith(("=", "-", "+", "@"))
                 else v
@@ -608,10 +608,10 @@ class Reader:
                 "time_utc",
                 "profile",
                 "src",
-                "severity",
-                "reason_code",
                 "rule",
+                "severity",
                 "score_after",
+                "reason_code",
                 "action",
                 "evidence_summary",
             )
@@ -622,10 +622,10 @@ class Reader:
                     stamp(context[0] + r["elapsed_ms"]),
                     context[1],
                     r["src"],
-                    r["severity"],
-                    r["reason"],
                     r["rule"],
+                    r["severity"],
                     r["score"],
+                    r["reason"],
                     r["status"],
                     r["evidence_json"],
                 )

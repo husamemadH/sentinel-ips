@@ -518,13 +518,15 @@ class Engine:
                     )
                 )
         if ip in self.deny and ip not in self.seen:
-            status = (
-                "WOULD_BLOCK"
-                if self.profile == Profile.OBSERVE
-                else ("APPLIED" if self.blocked(ip) else "UNKNOWN")
-                if self.profile.live
-                else "SIMULATED"
-            )
+            if self.profile == Profile.OBSERVE:
+                status = "WOULD_BLOCK"
+            elif self.profile == Profile.ENFORCE:
+                # A separate temporary ban does not confirm this deny.
+                status = (
+                    "APPLIED" if self.verified and ip in self.confirmed else "UNKNOWN"
+                )
+            else:
+                status = "SIMULATED"
             self.effects.append(("finding", self.finding(ip, "DENY", {}, status)))
             self.seen.add(ip)
         if self.blocked(ip):

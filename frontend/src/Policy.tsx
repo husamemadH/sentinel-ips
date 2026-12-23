@@ -208,7 +208,11 @@ export function Blocks({ d, send, disabled }: Controls) {
           d.blocks
             .filter(
               (b) =>
-                b.origin === "deny" && !d.blacklist.some((a) => a.ip === b.ip),
+                b.origin === "deny" &&
+                !d.blacklist.some((a) => a.ip === b.ip) &&
+                !d.pending_actions.some(
+                  (p) => p.ip === b.ip && p.op === "remove",
+                ),
             )
             .map((b) => (
               <div className="pair" key={b.ip}>

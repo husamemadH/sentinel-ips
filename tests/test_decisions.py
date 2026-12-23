@@ -88,3 +88,21 @@ def test_settings_retain_scores_and_cooldown():
     assert e.score(IP) == 25
     e.ingest(30000, o)
     assert e.score(IP) == 65
+
+
+def test_a_temporary_ban_cannot_verify_a_pending_blacklist_entry():
+    from pathlib import Path
+
+    from sentinel.config import load_config
+
+    ip = "10.77.0.2"
+    e = Engine(load_config(Path("config/lab.yaml")), Profile.ENFORCE)
+    e.reconcile(dict(temporary={ip: 5000}, deny=[], drops=0))
+    deny = e.manual("deny", ip, "Review")
+    assert deny["status"] == "PENDING" and e.blocked(ip)
+    e.ingest(1000, dict(packet(ack=True), src=ip, dst="10.77.0.1"))
+    match = e.findings[-1]
+    assert match["rule"] == "DENY" and match["status"] == "UNKNOWN"
+    e.reconcile(dict(temporary={ip: 4000}, deny=[ip], drops=1), completed=deny)
+    assert e.blocked(ip) and ip in e.confirmed
+    assert e.actions[-1]["status"] == "APPLIED"

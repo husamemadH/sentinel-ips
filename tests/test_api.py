@@ -61,6 +61,10 @@ def test_views(tmp_path):
             == 90
         )
         lines = c.get(API + "reports/events.csv" + query).text.splitlines()
+        assert lines[0] == (
+            '"time_utc","profile","src","rule","severity","score_after",'
+            '"reason_code","action","evidence_summary"'
+        )
         assert len(lines) == 2 and list(csv.DictReader(lines))[0]["rule"] == f["rule"]
         assert c.get(API + "findings?limit=201").status_code == 422
         renew(c)

@@ -1,5 +1,6 @@
 """Exercise the presentation exclusively through the dashboard's visible controls."""
 
+import csv
 import os
 import tempfile
 from pathlib import Path
@@ -7,8 +8,9 @@ from pathlib import Path
 from browserkit import browser_session
 from playwright.sync_api import expect
 
-from sentinel.config import Profile, defaults
+from sentinel.config import Profile, defaults, load_config
 from sentinel.coordinator import Options
+from sentinel.fixtures import packet, scenarios
 
 
 def run():
@@ -47,8 +49,14 @@ def run():
         click("Close")
         with p.expect_download() as dl:
             p.get_by_text("CSV", exact=True).click()
-        csv = dl.value.path().read_text()
-        assert "PAYLOAD,90,SIMULATED" in csv and "invented-fixture" not in csv
+        exported = dl.value.path().read_text()
+        rows = list(csv.DictReader(exported.splitlines()))
+        assert "invented-fixture" not in exported
+        assert [(r["rule"], r["score_after"], r["action"]) for r in rows] == [
+            ("PAYLOAD", "90", "SIMULATED"),
+            ("SSH", "65", "ALERTED"),
+            ("SCAN", "30", "ALERTED"),
+        ]
         p.reload()
         click("Jump to expiry")
         expect(p.get_by_text("Block expired")).to_be_visible()
@@ -160,6 +168,47 @@ def replay_view():
             print("Read-only replay browser check passed")
 
 
+def observe_view():
+    opts = Options(Profile.OBSERVE, load_config(Path("config/lab.yaml")))
+    with browser_session(opts) as (page, c):
+
+        def click(label):
+            page.get_by_role("button", name=label, exact=True).click()
+
+        page.on("dialog", lambda d: d.accept())
+        expect(page.get_by_role("button", name="Run scenario")).to_have_count(0)
+        expect(page.locator(".metric").nth(2)).to_contain_text("Recommendations")
+        expect(page.get_by_role("button", name="Demo center")).to_have_count(0)
+        for _, obs in scenarios()["icmp"]:
+            c.submit(dict(obs, src="10.77.0.2", dst="10.77.0.1"))
+        expect(page.locator(".metric b").nth(2)).to_have_text("1")
+        click("Blocks")
+        page.get_by_label("Source IPv4").fill("10.77.0.3")
+        page.get_by_label("Reason", exact=True).fill("Observation only")
+        click("Log recommendation")
+        expect(page.get_by_text("Would block", exact=True).first).to_be_visible()
+        click("Blacklist · 0")
+        click("Add to blacklist")
+        expect(page.get_by_role("button", name="Remove", exact=True)).to_be_visible()
+        c.submit(dict(packet(443, ack=True), src="10.77.0.3", dst="10.77.0.1"))
+        click("Overview")
+        expect(page.locator(".metric b").nth(0)).to_have_text("51")
+        expect(page.locator(".metric b").nth(1)).to_have_text("2")
+        assert (
+            c.snapshot["totals"]["blocked"] == 0
+            and c.snapshot["totals"]["kernel_drops"] is None
+        )
+        assert not c.snapshot["blocks"]
+        click("Blocks")
+        click("Blacklist · 1")
+        click("Remove")
+        expect(page.get_by_text("No blacklisted addresses")).to_be_visible()
+        print(
+            "Observation browser mode passed. Recommendations and blacklist edits verified without filtering."
+        )
+
+
 if __name__ == "__main__":
     run()
     replay_view()
+    observe_view()

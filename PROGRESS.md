@@ -17,7 +17,7 @@ The [original implementation contract](docs/spec/SENTINEL.md) and its [initial c
 
 ## Reproducible checks
 
-The release passed 73 Python tests, two client transport tests, Ruff lint and formatting, mypy, TypeScript, the production build and OpenAPI drift checks. The [timed report](docs/results.json) and [lab evidence](docs/lab-results.json) both identify the tested runtime revision. Later changes to presentation material and additional test assertions are independent of those measurements.
+The release passed 74 Python tests, two client transport tests, Ruff lint and formatting, mypy, TypeScript, the production build and OpenAPI drift checks. The [timed report](docs/results.json) and [lab evidence](docs/lab-results.json) both identify the tested runtime revision. The browser suite covers demo, replay and observe using local fixtures. The separate lab suite uses real kernel filtering.
 
 ```sh
 make setup
