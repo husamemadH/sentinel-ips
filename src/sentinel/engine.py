@@ -492,6 +492,32 @@ class Engine:
         self.original_ms = o.get("original_ms")
         kind = o["kind"]
         if kind == "listeners":
+            if o.get("simulated"):
+                for row in o["rows"]:
+                    addr = ip_address(row["bind"])
+                    approved = {
+                        (a.bind, a.port) for a in self.policy.approved_listeners
+                    }
+                    if (
+                        row["port"] in self.policy.review_tcp_ports
+                        and not addr.is_loopback
+                        and (str(addr), row["port"]) not in approved
+                    ):
+                        item = self.finding(
+                            None,
+                            "SERVICE",
+                            {
+                                "bind": row["bind"],
+                                "port": row["port"],
+                                "scope": "wildcard"
+                                if addr.is_unspecified
+                                else "specific",
+                                "input": "simulated",
+                            },
+                            "ALERTED",
+                        )
+                        self.effects.append(("finding", item))
+                return
             self.inventory(o)
             return
         ip = str(IPv4Address(o["src"]))
@@ -579,7 +605,7 @@ class Engine:
                     )
             if o["protocol"] == "ICMP" and (o.get("type"), o.get("code")) == (8, 0):
                 count("icmp")
-            if self.policy.inspect_payload and o.get("labels"):
+            if (self.policy.inspect_payload or o.get("simulated")) and o.get("labels"):
                 hits["payload"] = dict(labels=o["labels"], port=o["port"])
         fired = {k: v for k, v in hits.items() if t >= s.cooldown.get(k, 0)}
         if not fired:

@@ -96,7 +96,7 @@ Run these commands from a second terminal in the checkout. The same Linux accoun
 | `make lab-peer PEER=peer-a ACTION=stop` | Stop periodic messages |
 | `make lab-simulate PEER=peer-a SCENARIO=icmp-flood` | Feed labeled synthetic observations to the detection engine |
 
-The simulator accepts `icmp-flood`, `syn-flood` and `port-scan` for either peer. It submits the existing default scenarios as a batch, so custom rule thresholds, cooldowns and current scores affect the result. Synthetic observations are labeled in findings and excluded from the packet totals and traffic feed. Block decisions go through the real lab firewall and its kernel counters.
+The simulator accepts `normal-traffic`, `icmp-flood`, `syn-flood`, `port-scan`, `ssh-failures`, `sensitive-data`, `service-exposure`, `blacklisted-source` and `correlated-threats` for either peer. The blacklist scenario creates a real persistent lab entry that must be removed in Blocks. The service scenario creates a simulated finding without altering the live service inventory. Synthetic sensitive-field labels are evaluated even when real payload inspection is disabled. It submits the existing default scenarios as a batch, so custom rule thresholds, cooldowns and current scores affect the result. Synthetic observations are labeled in findings and excluded from the packet totals and traffic feed. Block decisions go through the real lab firewall and its kernel counters.
 
 ## Change policy and review evidence
 

@@ -5,6 +5,7 @@ import fcntl
 import json
 import os
 import threading
+import uuid
 from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,7 +15,17 @@ from .fixtures import scenarios
 from .ipc import connect, listener, verify_peer
 from .lab import HOST, PEERS, Lab
 
-SCENARIOS = {"icmp-flood": "icmp", "syn-flood": "syn", "port-scan": "scan"}
+SCENARIOS = {
+    "normal-traffic": "normal",
+    "icmp-flood": "icmp",
+    "syn-flood": "syn",
+    "port-scan": "scan",
+    "ssh-failures": "ssh",
+    "sensitive-data": "payload",
+    "service-exposure": "services",
+    "blacklisted-source": "deny",
+    "correlated-threats": "correlated",
+}
 
 
 def control_path(state: Path) -> Path:
@@ -87,7 +98,26 @@ def dispatch(
                 raise ValueError(
                     "Release the peer's active block before simulating a detection"
                 )
-            events = scenarios()[SCENARIOS[args[2]]]
+            if args[2] == "blacklisted-source":
+                code, receipt = runtime.command(
+                    "deny",
+                    {"ip": src, "reason": "Lab scenario"},
+                    runtime.snapshot["run_id"],
+                    str(uuid.uuid4()),
+                )
+                return {
+                    "name": args[1],
+                    "ip": src,
+                    "scenario": args[2],
+                    "status": receipt["status"],
+                    "http_status": code,
+                    "note": "Real lab blacklist entry. Remove it in Blocks.",
+                }
+            events = scenarios(str(uuid.uuid4()))[SCENARIOS[args[2]]]
+            # Inventory fixtures include later polls. Show the first poll and
+            # let the live inventory resolve it on the next successful poll.
+            if args[2] == "service-exposure":
+                events = events[:1]
             for _, event in events:
                 runtime.submit(dict(event, src=src, dst=HOST, simulated=True))
             return {

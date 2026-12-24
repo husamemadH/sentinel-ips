@@ -104,3 +104,50 @@ def test_observe_profile(tmp_path):
         wait(lambda: app.snapshot["total"] > 0)
         assert app.snapshot["findings"][0]["status"] == "WOULD_BLOCK"
         assert not app.snapshot["blocks"] and app.snapshot["drops"] == 0
+
+
+@pytest.mark.parametrize(
+    ("scenario", "rules", "score", "blocked"),
+    [
+        ("normal-traffic", [], 0, False),
+        ("syn-flood", ["SYN"], 60, True),
+        ("icmp-flood", ["ICMP"], 50, True),
+        ("port-scan", ["SCAN"], 30, False),
+        ("ssh-failures", ["SSH"], 35, False),
+        ("sensitive-data", ["PAYLOAD"], 25, False),
+        ("service-exposure", ["SERVICE"], 0, False),
+        ("correlated-threats", ["SCAN", "SSH", "PAYLOAD"], 90, True),
+        ("blacklisted-source", [], 100, True),
+    ],
+)
+def test_all_lab_scenarios(tmp_path, scenario, rules, score, blocked):
+    from sentinel.lab_control import dispatch
+
+    helper = Helper()
+    opts = Options(
+        Profile.ENFORCE, load_config(Path("config/lab.yaml")), helper=helper, lab=True
+    )
+    with Coordinator(tmp_path / "state.db", opts) as app:
+        wait(lambda: app.snapshot["verified"])
+        response = dispatch(f"simulate peer-a {scenario}\n".encode(), None, lambda: app)
+        assert response["scenario"] == scenario
+        if scenario == "normal-traffic":
+            wait(lambda: app.observations.empty())
+        elif scenario == "blacklisted-source":
+            wait(lambda: bool(app.snapshot["blocks"]))
+        else:
+            wait(lambda: len(app.snapshot["findings"]) == len(rules))
+            assert set(f["rule"] for f in app.snapshot["findings"]) == set(rules)
+            assert all(
+                f["evidence"]["input"] == "simulated" for f in app.snapshot["findings"]
+            )
+            if blocked:
+                wait(lambda: bool(app.snapshot["blocks"]))
+        assert bool(app.snapshot["blocks"]) is blocked
+        source = next(
+            (x for x in app.snapshot["sources"] if x["ip"] == "10.77.0.2"), None
+        )
+        assert (source["score"] if source else 0) == score
+        assert app.snapshot["packets"] == 0
+        if scenario == "service-exposure":
+            assert not app.snapshot["services"]
