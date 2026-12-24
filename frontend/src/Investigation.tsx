@@ -479,6 +479,9 @@ export function EventDrawer({
         <p>Local binding · reachability unknown</p>
       )}
       <h3>Detection evidence</h3>
+      {f.evidence.input === "simulated" && (
+        <p>Simulated input from the lab CLI.</p>
+      )}
       <pre>{JSON.stringify(f.evidence, null, 2)}</pre>
       {f.rule === "PAYLOAD" && (
         <p>

@@ -498,7 +498,7 @@ class Engine:
         if kind == "deny":
             self.manual("deny", ip, "Demo blacklist")
             return
-        if kind == "packet":
+        if kind == "packet" and not o.get("simulated"):
             self.packets += 1
             sec = t // 1000
             self.series[sec] += 1
@@ -584,6 +584,9 @@ class Engine:
         fired = {k: v for k, v in hits.items() if t >= s.cooldown.get(k, 0)}
         if not fired:
             return
+        if o.get("simulated"):
+            for evidence in fired.values():
+                evidence["input"] = "simulated"
         before = self.score(ip)
         repeat = any(
             k in s.last and t - s.last[k] <= self.policy.repeat_window_seconds * 1000

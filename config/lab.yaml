@@ -2,7 +2,8 @@ live:
   interface: lab0
   local_ipv4: ["10.77.0.1"]
   management_cidrs: ["10.77.0.254/32"]
-  allowed_sources: []
+  # Protect all remaining host addresses. Only .2 and .3 can be blocked.
+  allowed_sources: ["10.77.0.4/30", "10.77.0.8/29", "10.77.0.16/28", "10.77.0.32/27", "10.77.0.64/26", "10.77.0.128/25"]
   enforcement_scope: ["10.77.0.0/24"]
 rules:
   syn:  {count: 100, window_ms: 1000, cooldown_ms: 30000, points: 60}

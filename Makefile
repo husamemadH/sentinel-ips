@@ -1,7 +1,7 @@
-.PHONY: smoke setup build contract check e2e offline-check screenshots evaluate presentation demo replay observe lab lab-check units
+.PHONY: smoke setup build contract check e2e offline-check screenshots evaluate presentation demo replay observe lab lab-peers lab-peer lab-simulate lab-check units
 export PYTHONPATH := $(CURDIR)/src:$(CURDIR)/scripts
 CONFIG ?= $(HOME)/.config/sentinel-course/observe.yaml
-export FILE DEST CONFIG
+export FILE DEST CONFIG PEER ACTION SCENARIO
 PY := .venv/bin/python
 ASSETS := frontend/dist/index.html
 
@@ -40,6 +40,15 @@ observe: $(ASSETS)
 
 lab: $(ASSETS)
 	$(PY) -m sentinel enforce --enable-enforcement --lab
+
+lab-peers:
+	$(PY) -m sentinel.lab_control list
+
+lab-peer:
+	$(PY) -m sentinel.lab_control "$$ACTION" "$$PEER"
+
+lab-simulate:
+	$(PY) -m sentinel.lab_control simulate "$$PEER" "$$SCENARIO"
 
 smoke: build
 	$(PY) scripts/smoke.py

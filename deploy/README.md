@@ -61,7 +61,7 @@ systemctl start sentinel-web.service
 systemctl status sentinel-web.service sentinel-firewall.service
 ```
 
-Read `/run/sentinel-web/code` privately as the authorized operator, then sign in at [the local dashboard](http://127.0.0.1:8765). Confirm the **Lab enforcement** badge, sensor states and a recent verified readback before interpreting membership. Use the isolated peer only. The example units do not generate application messages. The disposable `make lab` provides a peer heartbeat if needed for a classroom demonstration.
+Read `/run/sentinel-web/code` privately as the authorized operator, then sign in at [the local dashboard](http://127.0.0.1:8765). Confirm the **Lab enforcement** badge, sensor states and a recent verified readback before interpreting membership. Use the isolated peer only. The example units do not generate application messages. The disposable `make lab` provides controls for sending harmless messages from two peers.
 
 If the API is unavailable, use local service status and the cleanup procedure below. Preserve `/etc/sentinel/config.yaml`, `/var/lib/sentinel-firewall/identity` and the namespace until cleanup is verified. A service stop by itself leaves kernel timers and persistent membership in the named namespace.
 

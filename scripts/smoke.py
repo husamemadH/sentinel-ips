@@ -17,7 +17,7 @@ from sample import write_sample
 from sentinel.web import ORIGIN
 
 
-def check(tmp: Path, profile: str, args: list[str], accept):
+def check(tmp: Path, profile: str, args: list[str], accept, exercise=None):
     with socket.socket() as guard:
         guard.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         guard.bind(("127.0.0.1", 8765))
@@ -66,6 +66,8 @@ def check(tmp: Path, profile: str, args: list[str], accept):
             with client.open(url + "snapshot", timeout=2) as res:
                 snap = json.load(res)
             if accept(snap):
+                if exercise:
+                    snap = exercise(client, url)
                 print(
                     profile,
                     json.dumps(
@@ -121,11 +123,88 @@ def main():
 
             check(tmp, "observe", ["--config", str(args.observe_config)], ready)
         if args.include_lab:
+
+            def exercise(client, url):
+                def snapshot():
+                    with client.open(url + "snapshot", timeout=2) as res:
+                        return json.load(res)
+
+                def wait_for(predicate):
+                    for _ in range(50):
+                        if predicate(snapshot()):
+                            return
+                        time.sleep(0.1)
+                    raise AssertionError(
+                        "Lab snapshot did not reach the expected state"
+                    )
+
+                def cli(*args):
+                    result = subprocess.check_output(
+                        [
+                            sys.executable,
+                            "-m",
+                            "sentinel.lab_control",
+                            "--state",
+                            str(tmp),
+                            *args,
+                        ],
+                        text=True,
+                        timeout=10,
+                    )
+                    return json.loads(result)
+
+                assert [p["ip"] for p in cli("list")["peers"]] == [
+                    "10.77.0.2",
+                    "10.77.0.3",
+                ]
+                assert cli("send", "peer-a")["delivery"] == "delivered"
+                assert cli("start", "peer-b")["sending"]
+                wait_for(lambda s: any(row["src"] == "10.77.0.3" for row in s["feed"]))
+                assert not cli("stop", "peer-b")["sending"]
+                assert not any(p["sending"] for p in cli("list")["peers"])
+                wait_for(lambda s: s["packets"] >= 2)
+                before = snapshot()["packets"]
+                assert (
+                    cli("simulate", "peer-a", "icmp-flood")[
+                        "submitted_synthetic_observations"
+                    ]
+                    == 50
+                )
+                wait_for(
+                    lambda s: (
+                        any(
+                            b["ip"] == "10.77.0.2" and b["status"] == "APPLIED"
+                            for b in s["blocks"]
+                        )
+                        and any(
+                            f["rule"] == "ICMP"
+                            and f["evidence"].get("input") == "simulated"
+                            for f in s["recent_findings"]
+                        )
+                    )
+                )
+                assert snapshot()["packets"] == before
+                assert cli("send", "peer-a")["delivery"] == "no delivery"
+                assert cli("send", "peer-b")["delivery"] == "delivered"
+                wait_for(lambda s: s["totals"]["kernel_drops"] == 1)
+                print(
+                    "Lab CLI verified: one real kernel drop, peer-b still reached the receiver."
+                )
+                return snapshot()
+
             check(
                 tmp,
                 "enforce",
                 ["--enable-enforcement", "--lab"],
-                lambda s: s["verified"] and s["lab"] and s["packets"] >= 1,
+                lambda s: (
+                    s["verified"]
+                    and s["lab"]
+                    and any(
+                        h["component"] == "capture" and h["state"] == "ok"
+                        for h in s["health"]
+                    )
+                ),
+                exercise,
             )
 
 

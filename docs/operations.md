@@ -78,13 +78,25 @@ SSH input follows new records from the current boot. Matching requires trusted O
 
 Use `make lab` on Linux with permissions for unprivileged user and network namespaces, veth, libpcap, nftables, iproute2, and util-linux. Sentinel expects `ip`, `nft`, `setpriv`, `nsenter` and `unshare` under `/usr/bin`. The default `config/lab.yaml` must be owned by the user launching the lab and must not be group- or world-writable. That user is mapped to UID 0 only within a fresh user namespace. The dashboard remains outside as the invoking account.
 
-- The launcher creates a protected namespace and peer, each without a default route. A benign peer at `10.77.0.2` sends one small application message every two seconds to `10.77.0.1`. No SSH service runs in this lab. The journal sensor is marked disabled.
-- Wait for **Verified** and an increasing packet count. Follow the [live demonstration](demo.md#optional-live-prevention-demonstration). The helper counts kernel drops independently of packet capture. A capture may see an inbound packet before the filter drops it.
-- A timed ban affects all inbound IPv4 from that source to the lab address. The protected host, management address, network, broadcast and out-of-scope addresses are excluded. Temporary and blacklist membership are independent. Removing one can leave the other active.
+- The launcher creates a protected namespace at `10.77.0.1` and two peers, `peer-a` at `10.77.0.2` and `peer-b` at `10.77.0.3`. A private bridge connects their veth links. The peers start idle, and the lab has no external route. No SSH service runs in this lab. The journal sensor is marked disabled.
+- Wait for **Kernel verified** and send a message from another terminal. Follow the [live demonstration](demo.md#optional-live-prevention-demonstration). The helper counts kernel drops independently of packet capture. A capture may see an inbound packet before the filter drops it.
+- A timed ban affects all inbound IPv4 from that source to the lab address. Only the two peer IPs are eligible for blocking under the supplied lab configuration. Temporary and blacklist membership are independent. Removing one can leave the other active.
 - A pending operation must be confirmed by a kernel readback. If verification fails, the UI displays unknown membership and suspends changes. Wait for a successful readback. Never infer that a countdown reaching zero released a live block.
 - Remove persistent blacklist entries in the dashboard before exit if you want a clean next run. Ctrl+C requests a verified cleanup of the owned table and terminates the disposable namespaces. The enforce database keeps desired blacklist entries and policy overrides across launches. A new lab never recreates a missing timed entry from history.
 
 `make lab-check` uses separate temporary state. It verifies benign delivery before and after filtering, drop counters, exclusions, duplicate adds, timeout, release and cleanup. The integrated test also feeds synthetic metadata directly to the coordinator. Read [lab-results.json](lab-results.json) and the [evaluation](evaluation.md) for the distinct measurements.
+
+Run these commands from a second terminal in the checkout. The same Linux account that launched the lab can use its local control socket.
+
+| Command | Effect |
+|---|---|
+| `make lab-peers` | List both peer IPs and whether periodic sending is active |
+| `make lab-peer PEER=peer-a ACTION=send` | Send one UDP message and report whether the receiver got it |
+| `make lab-peer PEER=peer-a ACTION=start` | Send one UDP message about every two seconds |
+| `make lab-peer PEER=peer-a ACTION=stop` | Stop periodic messages |
+| `make lab-simulate PEER=peer-a SCENARIO=icmp-flood` | Feed labeled synthetic observations to the detection engine |
+
+The simulator accepts `icmp-flood`, `syn-flood` and `port-scan` for either peer. It submits the existing default scenarios as a batch, so custom rule thresholds, cooldowns and current scores affect the result. Synthetic observations are labeled in findings and excluded from the packet totals and traffic feed. Block decisions go through the real lab firewall and its kernel counters.
 
 ## Change policy and review evidence
 

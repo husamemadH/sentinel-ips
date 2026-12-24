@@ -12,6 +12,7 @@ import uvicorn
 
 from .config import BASE, DEFAULT, Profile, config_for, load_config
 from .coordinator import Options
+from .lab import Lab
 from .sensors import ROLES, Endpoint, LocalSensors, addresses
 from .web import ORIGIN as ORIGIN
 from .web import create_app as create_app
@@ -66,7 +67,7 @@ def deployed_sensors() -> tuple[Endpoint, ...]:
     )
 
 
-def configure(args, stack: ExitStack) -> Options:
+def configure(args, stack: ExitStack) -> tuple[Options, Lab | None]:
     profile = Profile(args.profile)
     if args.enable_enforcement != (profile == Profile.ENFORCE):
         raise ValueError("Enforce requires --enable-enforcement")
@@ -80,10 +81,9 @@ def configure(args, stack: ExitStack) -> Options:
     config = config_for(profile, load_config(path), args.inspect)
     sensors: tuple[Endpoint, ...] = ()
     helper = None
+    lab = None
     if args.lab:
-        from .lab import Lab
-
-        lab = Lab(heartbeat=True)
+        lab = Lab()
         stack.callback(lab.close)
         sensors = tuple(lab.paths)
         helper = lab.client
@@ -112,7 +112,7 @@ def configure(args, stack: ExitStack) -> Options:
         helper=helper,
         sensors=sensors,
         lab=args.lab,
-    )
+    ), lab
 
 
 def private_directory(path: Path):
@@ -139,7 +139,7 @@ def main():
     try:
         private_directory(args.state)
         with ExitStack() as stack:
-            options = configure(args, stack)
+            options, lab = configure(args, stack)
             code = secrets.token_urlsafe(18)
             if args.code_file:
                 parent = args.code_file.parent
@@ -160,6 +160,14 @@ def main():
             app = create_app(
                 args.state / (options.profile.value + ".sqlite3"), code, options
             )
+            if lab:
+                from .lab_control import controls
+
+                stack.enter_context(
+                    controls(
+                        args.state, lab, lambda: getattr(app.state, "coordinator", None)
+                    )
+                )
             server = uvicorn.Server(
                 uvicorn.Config(
                     app,

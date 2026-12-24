@@ -283,7 +283,7 @@ function App() {
                 <ShieldOff size={18} />
               )}{" "}
               {d.lab
-                ? "Disposable lab · 10.77.0.2 is the isolated application peer."
+                ? "Disposable lab · peer-a 10.77.0.2 · peer-b 10.77.0.3"
                 : "Isolated lab enforcement."}{" "}
               {d.verified && fresh
                 ? "Last kernel verification " +

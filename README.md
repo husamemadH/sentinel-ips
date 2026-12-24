@@ -40,7 +40,7 @@ Run one mode at a time. All four use the same Python policy engine and separate 
 | `make demo` | Synthetic fixtures | Simulates blocks and expiry |
 | `make replay FILE=sample.pcap DEST=192.0.2.1` | Read-only local classic PCAP | Simulates decisions, with payload labels opt-in |
 | `make observe` | Passive inbound capture, SSH journal, TCP listeners | Records recommendations, leaves filtering unchanged |
-| `make lab` | Disposable network and a benign test peer | Applies and verifies nftables rules inside the lab |
+| `make lab` | Disposable network and two controllable test peers | Applies and verifies nftables rules inside the lab |
 
 [Operator instructions](docs/operations.md) cover the sample PCAP, private observe configuration, lab dependencies, overrides, recovery, deletion and uninstall. The [optional systemd deployment](deploy/README.md) documents separate service identities and rollback.
 

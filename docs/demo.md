@@ -37,13 +37,20 @@ Explain that shared or spoofed source addresses can create false positives. Show
 
 ## Optional live prevention demonstration
 
-Stop the demo before starting `make lab`. This starts a new isolated network, collector, firewall helper and dashboard. The lab peer sends a benign application message every two seconds. Wait for the kernel verification indicator and the packet count to rise.
+Stop the demo, then run `make lab`. Sign in and wait for **Kernel verified**. The lab starts two idle peers. In another terminal in the checkout, run:
 
-1. Go to **Blocks**. Keep the suggested lab peer `10.77.0.2`, supply a reason and set 10 seconds.
-2. Click **Add block** and confirm. Watch the operation change from pending to applied. Return to **Overview** to see actual kernel drops.
-3. Wait for the timer and the next readback. The block disappears and drops stop increasing. The collector can see packets even when the kernel later drops them.
-4. For persistent membership, use **Blacklist**, add the peer, verify and remove it before leaving. Stop with Ctrl+C.
+```sh
+make lab-peers
+make lab-peer PEER=peer-b ACTION=start
+make lab-peer PEER=peer-a ACTION=send
+make lab-simulate PEER=peer-a SCENARIO=icmp-flood
+```
 
-The lab screenshot below comes from the isolated verification harness. It includes 50 synthetic observations injected into the engine and six captured benign application messages. The three drops are measured kernel results. No flood was transmitted.
+1. The first send from peer-a reports `delivered`. Peer-b sends a harmless UDP message every two seconds.
+2. The simulation submits synthetic ICMP observations to the detection engine. Open the resulting finding and check the **Simulated input** label. Wait until the block is **Applied**.
+3. Run `make lab-peer PEER=peer-a ACTION=send` again. It reports `no delivery` and **Kernel drops** increases. Run `make lab-peer PEER=peer-b ACTION=send` to confirm it still reports `delivered`.
+4. Release peer-a in **Blocks** and send another message to confirm delivery resumes. Run `make lab-peer PEER=peer-b ACTION=stop` to stop the periodic messages. Ctrl+C stops the lab.
+
+The lab screenshot below comes from an earlier isolated verification run. It includes 50 synthetic observations injected into the engine and six captured benign application messages. The three drops are measured kernel results. No flood was transmitted.
 
 ![Isolated kernel check](lab.png)
