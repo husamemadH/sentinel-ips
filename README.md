@@ -72,6 +72,7 @@ make presentation          # regenerate the slides from the results and screensh
 
 The default CI job runs the first and third commands. The offline rehearsal needs unprivileged user and network namespaces. The kernel test additionally needs nftables, iproute2, util-linux, libpcap and veth support. Keep port 8765 free during checks. The last three commands regenerate tracked evidence and slides.
 
+- [Architecture diagrams and traffic flow](docs/architecture-flow.md)
 - [Architecture, rules and data flow](docs/architecture.md)
 - [Measured evaluation](docs/evaluation.md) and [raw results](docs/results.json)
 - [Isolated kernel evidence](docs/lab-results.json)
